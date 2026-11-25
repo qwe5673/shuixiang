@@ -1068,6 +1068,13 @@ body:has(.sx-arrival--pulling:not([hidden])) #exterior-stage {
   .sx-project-book { transition: none; }
 }
 </style>
+  <style id="publish-lock">
+    /* 发布版：访客只读，移除所有编辑入口 */
+    #sx-manager-button, #btn-export-json, #btn-edit-cur, #btn-add-item,
+    #sx-facility-edit, #sx-edit-content, .sx-photo-edit, .sx-timeline-edit,
+    .sx-manager-add, [data-sx-action="edit"], [data-sx-action="delete"] { display: none !important; }
+    label.nav-btn:has(#input-import-json) { display: none !important; }
+  </style>
 </head>
 <body class="fill-mode">
   <section class="sx-arrival" id="sx-arrival" role="dialog" aria-modal="true" aria-labelledby="sx-arrival-title">
@@ -1160,6 +1167,7 @@ body:has(.sx-arrival--pulling:not([hidden])) #exterior-stage {
 
   <script>
     const STORAGE_KEY = "shuixiang_ue5_plan2_v2";
+    const PUBLISHED_SNAPSHOT = [{"id":"guanyunge","name":"观云阁","category":"个人简介","subtitle":"高崖观云茶室 · 点击室内茶案与挂画查看个人简介","zoomOrigin":"12% 20%","doorPos":{"x":13.5,"y":20.5},"poly":"55,30 165,30 255,95 255,175 180,175 48,165","roomSpots":[{"x":58,"y":78,"propName":"红木茶案 · 自我介绍"},{"x":69,"y":44,"propName":"山水挂轴 · 技能与标签"},{"x":30,"y":52,"propName":"观云雕窗 · 联系方式"}],"items":[{"id":"c46e7001-fcce-4f4e-a811-1e491b344b17","facilityId":"gy-1","template":"gy-1","title":"刘松林","fields":{"role":"本科信息与计算科学毕业","location":"广西玉林","interests":"AI"},"images":[],"timeline":[],"pdf":null,"coverId":"","cover":"","legacyLink":"","format":"template","summary":""},{"id":"gy-2","title":"专业技能与领域","tag":"能力","link":"","content":"· 核心专长：待填写\n· 常用工具：待填写\n· 兴趣爱好：摄影、阅读、旅行"},{"id":"gy-3","title":"联系方式与主页","tag":"联系","link":"","content":"· 邮箱：yourname@example.com\n· 社交主页：待补充","template":"gy-3","summary":"","fields":{"purpose":"· 邮箱：3543357191@qq.com\n· 社交主页：待补充"},"images":[],"timeline":[],"pdf":null,"coverId":"","cover":"","legacyLink":"","format":"template"}],"hiddenFacilityEntries":["gy-1/welcome"]},{"id":"tingyuxuan","name":"听雨轩","category":"学习笔记","subtitle":"临水古风书房 · 点击书案与木书架查阅笔记","zoomOrigin":"17% 68%","doorPos":{"x":17.5,"y":70.5},"poly":"18,325 220,275 302,320 295,415 110,455 15,390","roomSpots":[{"x":43,"y":76,"propName":"临窗长案 · 读书摘录"},{"x":85,"y":52,"propName":"木质书柜 · 专业笔记"}],"items":[{"id":"ty-1","title":"读书摘录与思考","tag":"阅读","link":"","content":"临窗听雨，记录每一本好书的启发与摘录。"},{"id":"ty-2","title":"专业与课程笔记","tag":"笔记","link":"","content":"归档你的知识体系、复盘总结，或粘贴外部知识库链接。"}]},{"id":"linshuiting","name":"临水亭","category":"摄影画廊","subtitle":"江心六角水亭展廊 · 点击水墨屏风画框欣赏作品","zoomOrigin":"50% 54%","doorPos":{"x":50,"y":55.5},"poly":"460,235 538,235 545,335 458,335","roomSpots":[{"x":67,"y":50,"propName":"左展屏 · 旅行影像集"},{"x":92,"y":52,"propName":"右展屏 · 视觉与设计作品"}],"items":[{"id":"ls-1","title":"旅行影像画廊","tag":"摄影","link":"","content":"记录旅途中的光影瞬间与拍摄参数，也可在外部链接附上你的云相册。"},{"id":"ls-2","title":"视觉与创意作品","tag":"作品","link":"","content":"展示你的设计稿、插画或视频作品集。"}]},{"id":"fenglinse","name":"枫林舍","category":"生活随笔","subtitle":"红枫庭院雅居 · 点击暖灯矮案与雕花屏风翻看随笔","zoomOrigin":"72% 81%","doorPos":{"x":71.5,"y":83},"poly":"620,385 750,330 895,380 880,490 645,485","roomSpots":[{"x":23,"y":72,"propName":"暖灯木案 · 秋日随笔"},{"x":42,"y":55,"propName":"雕花屏风 · 书影音清单"}],"items":[{"id":"fl-1","title":"秋日随笔 · 枕水听风","tag":"随笔","link":"","content":"窗外红枫正暖，在这里记录日常感悟、生活碎片与阶段复盘。"},{"id":"fl-2","title":"书影音与愿望清单","tag":"清单","link":"","content":"整理喜欢的电影、单曲循环的音乐与下一站想去的城市。"}]},{"id":"cangshulou","name":"藏书楼","category":"个人资料","subtitle":"水乡主殿藏书阁 · 点击高耸书架与中央长案查阅核心档案","zoomOrigin":"87% 34%","doorPos":{"x":87,"y":36.5},"poly":"745,120 960,95 992,165 988,238 740,228","roomSpots":[{"x":48,"y":72,"propName":"中央书案 · 个人简历与经历"},{"x":14,"y":48,"propName":"左侧书阁 · 项目文档归档"},{"x":47,"y":46,"propName":"中堂藏架 · 常用收藏夹"}],"items":[{"id":"cs-1","title":"个人简历与经历","tag":"简历","link":"","content":"存放你的完整履历、核心成就与简历 PDF 外部链接。"},{"id":"cs-2","title":"项目文档归档","tag":"项目","link":"","content":"汇总代表性项目文档、设计说明与线上演示链接。"},{"id":"cs-3","title":"常用收藏夹","tag":"收藏","link":"","content":"整理个人高频资料库、网盘入口与工具导航。"}]}];
 
     const DEFAULT_BUILDINGS = [
       {
@@ -1291,8 +1299,21 @@ body:has(.sx-arrival--pulling:not([hidden])) #exterior-stage {
         request.onerror = () => resolve(null);
         request.onsuccess = () => {
           if (abandoned) { request.result.close(); return; }
-          request.result.onversionchange = () => request.result.close();
-          resolve(request.result);
+          const database = request.result;
+          database.onversionchange = () => database.close();
+          try {
+            const transaction = database.transaction("snapshots", "readwrite");
+            const store = transaction.objectStore("snapshots");
+            const probe = store.get(STORAGE_KEY);
+            probe.onsuccess = () => {
+              if (!probe.result) store.put(PUBLISHED_SNAPSHOT, STORAGE_KEY);
+            };
+            transaction.oncomplete = () => resolve(database);
+            transaction.onerror = () => resolve(database);
+            transaction.onabort = () => resolve(database);
+          } catch (error) {
+            resolve(database);
+          }
         };
       });
     }
