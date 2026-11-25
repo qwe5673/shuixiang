@@ -1,0 +1,10 @@
+# Cloudflare Pages / Netlify 会自动读取本文件
+
+# 首页每次都校验，避免改了内容访客还看旧版
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
