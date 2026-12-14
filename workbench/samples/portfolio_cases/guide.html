@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剪迹 · 标注成果与试标</title>
+  <link rel="icon" href="../../prototype/mark.png">
+  <link rel="stylesheet" href="../../prototype/style.css?v=jj25">
+  <style>
+    .cases { max-width: 1070px; margin-inline: auto; padding: 30px 18px 44px; }
+    .case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+    .cases section { padding: 17px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; scroll-margin-top: 65px; }
+    .cases section p, .cases li { margin-block: 5px; color: var(--ink-2); }
+    .cases ul { padding-left: 19px; }
+    .case-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="../../index.html" class="brand"><span class="brand-icon" aria-hidden="true"></span>剪迹</a>
+    <span class="topbar-sep" aria-hidden="true"></span><span class="muted tiny">标注成果与试标</span>
+  </header>
+  <main class="cases">
+    <h1>剪迹标注成果</h1>
+    <p class="muted">打开对应工作台即可查看已填写的标注字段、评分理由和改写结果。</p>
+    <div class="case-grid">
+      <section id="video">
+        <h2>视频标注</h2>
+        <ul>
+          <li>海底游鱼</li>
+          <li>航拍冰壁攀登</li>
+          <li>间歇泉喷发</li>
+          <li>街巷列车</li>
+          <li>厨房切甜椒</li>
+        </ul>
+        <p>5 条高清实拍，涵盖水下动物、户外攀冰、自然景观、城市交通和日常备菜。已完成 20 条标注，包含整段和分段的六项 Caption、带画面证据的问答、事件入点和出点。</p>
+        <div class="case-actions">
+          <a class="button primary" href="../../视频标注工作台.html?sample=completed#tasks">进入标注看答案</a>
+          <a class="button" href="../../视频标注工作台.html#tasks">开始试标</a>
+          <a class="button" href="视频标注示例.xlsx" download>下载任务表</a>
+          <a class="button" href="视频质检示例.xlsx" download>下载完成版</a>
+        </div>
+      </section>
+      <section id="images">
+        <h2>文生图标注</h2>
+        <ul>
+          <li>间歇泉 · 2 张</li>
+          <li>街边菜市场 · 第 3 张</li>
+          <li>金门大桥 · 1 张</li>
+          <li>太空中的地球 · 1 张</li>
+        </ul>
+        <p>5 张实拍照片，已完成 16 条标注，包含图文评分、质量检查、框选、反推提示词与多图排序。</p>
+        <div class="case-actions">
+          <a class="button primary" href="../../文生图工作台.html?sample=completed#tasks">进入标注看答案</a>
+          <a class="button" href="../../文生图工作台.html#tasks">开始试标</a>
+          <a class="button" href="文生图标注示例.xlsx" download>下载任务表</a>
+          <a class="button" href="文生图质检示例.xlsx" download>下载完成版</a>
+        </div>
+      </section>
+      <section id="text">
+        <h2>文本对话标注</h2>
+        <ul>
+          <li>初中 2 道 · 二次函数与面积、直角三角形最值</li>
+          <li>高中 3 道 · 条件概率、导数与零点、椭圆焦点弦</li>
+        </ul>
+        <p>共 5 道数学题、7 轮。每轮都给出审核结论、首处错误或通过依据，以及必要的分步解答。两道高中多轮题带变式追问。</p>
+        <div class="case-actions">
+          <a class="button primary" href="../../文本标注工作台.html?sample=completed#tasks">进入标注看答案</a>
+          <a class="button" href="../../文本标注工作台.html?demo=1">开始试标</a>
+          <a class="button" href="文本标注示例.xlsx" download>下载任务表</a>
+          <a class="button" href="文本质检示例.xlsx" download>下载完成版</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

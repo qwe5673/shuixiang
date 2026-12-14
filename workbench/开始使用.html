@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剪迹 · 标注工作台使用指南</title>
+  <link rel="icon" href="prototype/mark.png">
+  <link rel="stylesheet" href="prototype/style.css?v=jj25">
+  <link rel="stylesheet" href="prototype/theme.css?v=jj25">
+  <script defer src="prototype/theme.js?v=jj25"></script>
+  <style>
+    .guide-main { width:min(100%, 1180px); margin-inline:auto; padding:clamp(24px, 4vw, 48px) clamp(16px, 3vw, 36px) 72px; }
+    .guide-sec { margin-top:48px; scroll-margin-top:76px; }
+    .sec-head { display:flex; align-items:baseline; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+    .sec-head h2 { font-size:20px; letter-spacing:-.02em; }
+    .sec-head span { color:var(--muted); font-size:12.5px; }
+
+    .hero { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:24px; align-items:center; }
+    .eyebrow { display:inline-block; font:600 11px var(--mono); letter-spacing:.08em; color:var(--accent); background:var(--accent-soft); border:1px solid var(--accent-line); padding:2px 8px; border-radius:5px; margin-bottom:10px; }
+    .hero h1 { font-size:clamp(28px, 3.6vw, 40px); line-height:1.25; letter-spacing:-.03em; margin-bottom:12px; }
+    .hero-lead { color:var(--muted); font-size:14px; line-height:1.8; max-width:44em; margin-bottom:22px; }
+    .hero-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .hero-actions .button { min-height:38px; padding-inline:16px; font-size:13.5px; }
+    .hero-points { display:grid; gap:10px; }
+    .point-card { display:flex; gap:12px; align-items:flex-start; background:var(--surface); border:1px solid var(--line); border-radius:11px; padding:14px 16px; }
+    .point-card b { flex:none; width:30px; height:30px; border-radius:8px; display:grid; place-items:center; background:var(--accent-soft); border:1px solid var(--accent-line); color:var(--accent); font:700 14px var(--mono); }
+    .point-card strong { display:block; font-size:13.5px; margin-bottom:2px; }
+    .point-card p { color:var(--muted); font-size:12px; line-height:1.65; }
+
+    .modes { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .mode-card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:22px; display:flex; flex-direction:column; }
+    .mode-card h3 { font-size:17px; margin-bottom:6px; display:flex; align-items:center; gap:9px; }
+    .mode-card h3 i { font-style:normal; width:32px; height:32px; border-radius:8px; display:grid; place-items:center; background:var(--accent-soft); border:1px solid var(--accent-line); color:var(--accent); font-size:14px; }
+    .mode-card > p { color:var(--muted); font-size:12.5px; line-height:1.7; margin-bottom:14px; }
+    .type-list { list-style:none; margin:0 0 16px; padding:0; display:grid; gap:7px; flex:1; }
+    .type-list li { display:grid; grid-template-columns:108px 1fr; gap:10px; font-size:12px; padding:8px 11px; background:var(--raised); border:1px solid var(--line); border-radius:8px; line-height:1.65; }
+    .type-list strong { color:var(--ink-2); }
+    .type-list span { color:var(--muted); }
+    .mode-foot { display:flex; gap:8px; flex-wrap:wrap; padding-top:14px; border-top:1px solid var(--line); }
+
+    .flow-grid { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; counter-reset:fstep; }
+    .flow-card { background:var(--surface); border:1px solid var(--line); border-radius:11px; padding:16px; }
+    .flow-card::before { counter-increment:fstep; content:counter(fstep); display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:var(--accent); color:#fff; font:600 12px var(--mono); margin-bottom:10px; }
+    .flow-card h3 { font-size:13.5px; margin-bottom:6px; }
+    .flow-card p { font-size:12px; color:var(--muted); line-height:1.7; }
+
+    /* 双栏舞台导览示意 */
+    .tour { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:20px; align-items:start; }
+    .tour input[type="radio"] { display:none; }
+    .tour-switch { display:inline-flex; border:1px solid var(--line-strong); border-radius:7px; overflow:hidden; margin-bottom:12px; background:var(--surface); }
+    .tour-switch label { padding:6px 14px; font-size:12px; cursor:pointer; color:var(--muted); }
+    .tour-switch label + label { border-left:1px solid var(--line); }
+    #tour-video:checked ~ .tour-switch [for="tour-video"],
+    #tour-t2i:checked ~ .tour-switch [for="tour-t2i"] { background:var(--accent-soft); color:#0b4d41; font-weight:650; }
+    .mock { background:var(--raised); border:1px solid var(--line-strong); border-radius:12px; padding:8px; display:grid; grid-template-columns:minmax(0,1.65fr) minmax(170px,1fr); grid-template-rows:28px 156px 26px 68px; gap:6px; font-size:11px; }
+    .mock > div { background:var(--surface); border:1px solid var(--line); border-radius:7px; padding:6px 8px; color:var(--muted); position:relative; overflow:hidden; }
+    .mock .m-head { grid-column:1 / -1; display:flex; align-items:center; gap:8px; color:var(--ink); font-weight:650; }
+    .mock .m-head em { font-style:normal; font-weight:400; color:var(--faint); margin-left:auto; }
+    .mock .m-stage { grid-column:1; grid-row:2; background:#141a1d; color:#dbe5e1; display:grid; place-items:center; }
+    .mock .m-strip { grid-column:1; grid-row:3; display:flex; align-items:center; gap:5px; }
+    .mock .m-lower { grid-column:1; grid-row:4; }
+    .mock .m-insp { grid-column:2; grid-row:2 / 5; display:flex; flex-direction:column; gap:5px; }
+    .mock .num { position:absolute; right:6px; top:5px; width:18px; height:18px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font:600 10px var(--mono); }
+    .mock .pill-s { display:inline-block; padding:1px 6px; border-radius:4px; background:var(--accent-soft); color:#0b4d41; font-size:10px; }
+    .mock .line { height:7px; border-radius:4px; background:var(--raised); border:1px solid var(--line); }
+    .v-only, .t-only { display:none; }
+    #tour-video:checked ~ .mock .v-only, #tour-video:checked ~ .shortcut-tip .v-only { display:inline; }
+    #tour-t2i:checked ~ .mock .t-only, #tour-t2i:checked ~ .shortcut-tip .t-only { display:inline; }
+
+    .legend { list-style:none; margin:0; padding:0; display:grid; gap:9px; }
+    .legend li { display:grid; grid-template-columns:24px 1fr; gap:10px; font-size:12.5px; line-height:1.7; color:var(--muted); }
+    .legend li b { width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font:600 11px var(--mono); margin-top:2px; }
+    .legend li strong { color:var(--ink); display:block; font-size:13px; }
+    .shortcut-tip { margin-top:10px; font-size:12px; color:var(--muted); }
+
+    .qc-grid, .excel-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; align-items:start; }
+    .card-box { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; }
+    .verdict-pills { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 16px; }
+    .verdict-pills span { padding:3px 10px; border-radius:99px; font-size:12px; font-weight:600; }
+    .vp-pass { background:var(--success-soft); color:var(--success); }
+    .vp-fixed { background:var(--accent-soft); color:var(--accent); }
+    .vp-reject { background:var(--danger-soft); color:var(--danger); }
+
+    .conv-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .conv-table th, .conv-table td { text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.65; }
+    .conv-table tr:last-child td { border-bottom:0; }
+    .conv-table th { background:var(--raised); color:var(--muted); font-weight:600; font-size:11.5px; }
+    .conv-table td:first-child { white-space:nowrap; font-weight:600; color:var(--ink-2); }
+    .notes-stack { display:grid; gap:10px; }
+    .notes-stack .card-box { padding:15px 17px; }
+    .notes-stack h3 { font-size:13.5px; margin-bottom:5px; }
+    .notes-stack p { font-size:12px; color:var(--muted); line-height:1.7; }
+
+    .faq details { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:13px 16px; margin-bottom:8px; }
+    .faq summary { font-weight:600; font-size:13.5px; color:var(--ink); }
+    .faq p { margin-top:8px; font-size:12.5px; color:var(--muted); line-height:1.8; }
+
+    .guide-foot { border-top:1px solid var(--line); margin-top:52px; padding-top:18px; color:var(--muted); font-size:12px; display:flex; gap:16px; flex-wrap:wrap; }
+
+    @media (max-width:980px) {
+      .hero, .modes, .tour, .qc-grid, .excel-grid { grid-template-columns:1fr; }
+      .flow-grid { grid-template-columns:1fr 1fr; }
+    }
+    @media (max-width:600px) {
+      .flow-grid { grid-template-columns:1fr; }
+    }
+  </style>
+<style>.modes{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}</style></head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand" title="返回剪迹启动台"><span class="brand-icon" aria-hidden="true"></span>剪迹</a>
+    <nav class="workflow-nav" aria-label="章节导航">
+      <a href="#modes">三类标注</a>
+      <a href="#flow">使用流程</a>
+      <a href="#tour">界面导览</a>
+      <a href="#qc">抽检质检</a>
+      <a href="#excel">Excel约定</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <a class="button primary tiny" href="index.html">打开启动台 →</a>
+    <span id="build-tag">v2.3</span>
+  </header>
+
+  <main class="guide-main">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">EXCEL IN · EXCEL OUT</span>
+        <h1>剪迹 · 使用指南与约定</h1>
+        <p class="hero-lead">剪迹是在本地浏览器中直接运行的离线标注与质检工作台。上传待处理的 .xlsx 工作簿，一边查看视频、生成图或对话，一边核对规则、勾选标签、插入常用词条；完成后原位写回修改并保留全部公式、样式与下拉验证。</p>
+        <div class="hero-actions">
+          <a class="button primary" href="index.html">返回启动台 ↗</a>
+          <a class="button mode-link" href="视频标注工作台.html">视频标注</a>
+          <a class="button mode-link" href="文生图工作台.html">文生图标注</a>
+          <a class="button mode-link" href="文本标注工作台.html">文本标注</a>
+          <a class="button qc-link" href="质检.html">抽检 · 质检</a>
+        </div>
+      </div>
+      <div class="hero-points">
+        <div class="point-card"><b>01</b><div><strong>不改动原表结构与公式</strong><p>工作簿预检自动匹配列映射，未映射列、合并单元格与公式原样保留；新增标注追加在表尾，自动同步 Excel 下拉选项。</p></div></div>
+        <div class="point-card"><b>02</b><div><strong>数据全程留在本地电脑</strong><p>Excel、视频与图片均在浏览器本地解析，草稿自动保存到当前浏览器，无需联网上传服务器。</p></div></div>
+        <div class="point-card"><b>03</b><div><strong>标注与抽检质检闭环</strong><p>内置确定性规则检查与漏填定位，质检员可按比例分层抽检、直接修正或驳回返工，一键导出质检报告表。</p></div></div>
+      </div>
+    </section>
+
+    <section id="modes" class="guide-sec">
+      <div class="sec-head"><h2>三类标注工作台</h2><span>统一采用“主舞台 + 右侧检查器”双栏可拖拽排版，快捷键与操作逻辑一脉相承</span></div>
+      <div class="modes">
+        <article class="mode-card">
+          <h3><i>▶</i>视频标注工作台</h3>
+          <p>一个视频支持多条标注。配备关键帧缩略图栏、画面填充/专注模式、时间轴缩放与磁吸拖拽，以及命名多轨道分配。</p>
+          <ul class="type-list">
+            <li><strong>视频描述</strong><span>支持整段描述（不填时间）与分段描述（I/O 键或拖拽设起止时间）。</span></li>
+            <li><strong>视频问答</strong><span>先用数字键 1–4 选择可回答性（充分依据/部分回答/未提供/前提错误），再写标准答案。</span></li>
+            <li><strong>事件时间段</strong><span>填写事件名称、事件描述与分类，时间轴支持片段重叠与自动分层展示。</span></li>
+          </ul>
+          <div class="mode-foot">
+            <a class="button primary tiny" href="视频标注工作台.html">打开视频标注 ↗</a>
+            <a class="button tiny" href="samples/portfolio_cases/guide.html#video">视频试标指南</a>
+            <a class="button ghost tiny" href="samples/portfolio_cases/视频标注示例.xlsx" download>下载试标 Excel</a>
+          </div>
+        </article>
+
+        <article class="mode-card">
+          <h3><i>▧</i>文生图标注工作台</h3>
+          <p>按提示词自动归组，同提示词的多张图按文件名自然排序编为 A、B、C。支持单图缩放、鼠标拖拽框选缺陷与多图并排对比。</p>
+          <ul class="type-list">
+            <li><strong>图文一致性评分</strong><span>对照提示词按 1–5 键打分，低于 5 分时可一键点击提示词要素填入缺失项。</span></li>
+            <li><strong>画面质量评估</strong><span>打美观度 1–5 分，在单图上拖动框选缺陷区域（x,y,宽,高%），点击编号引用说明。</span></li>
+            <li><strong>图像反推提示词</strong><span>只看生成图，按主体、动作、场景、光线、风格顺序反推描述，实时统计字数。</span></li>
+            <li><strong>多图对比排序</strong><span>在对比视图依次点击图片生成 B&gt;A&gt;C 排序，第一名自动写入最佳图片列。</span></li>
+          </ul>
+          <div class="mode-foot">
+            <a class="button primary tiny" href="文生图工作台.html">打开文生图标注 ↗</a>
+            <a class="button tiny" href="samples/portfolio_cases/guide.html#images">文生图试标指南</a>
+            <a class="button ghost tiny" href="samples/portfolio_cases/文生图标注示例.xlsx" download>下载试标 Excel</a>
+          </div>
+        </article>
+        <article class="mode-card"><h3>文本标注工作台</h3><p>按轮查看对话、参考回答和改写差异。选中原文即可引用到问题备注。</p>
+        <div class="mode-foot"><a class="button primary tiny" href="文本标注工作台.html">打开文本标注 ↗</a>
+        <a class="button tiny" href="文本标注工作台.html?demo=1">体验对话示例</a></div></article>
+      </div>
+    </section>
+
+    <section id="flow" class="guide-sec">
+      <div class="sec-head"><h2>五步标准流程</h2><span>从导入原表到交付结果</span></div>
+      <div class="flow-grid">
+        <div class="flow-card"><h3>1. 导入工作簿</h3><p>上传 .xlsx 原表，或先点击“打开示例工作簿”体验完整流程。</p></div>
+        <div class="flow-card"><h3>2. 预检列映射</h3><p>核对列地图、必填项与下拉验证来源，可切换页签预览规则、标签与词条表。</p></div>
+        <div class="flow-card"><h3>3. 批量或逐条打开</h3><p>在任务清单按键盘上下键选行打开，支持分镜墙浏览与多选批量完成。</p></div>
+        <div class="flow-card"><h3>4. 连续保存推进</h3><p>按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 保存并自动跳到下一条，当前组标完自动切入下一组。</p></div>
+        <div class="flow-card"><h3>5. 预览回写导出</h3><p>逐格核对修改、新增行及词条/标签表改动，导出新的交付 Excel。</p></div>
+      </div>
+    </section>
+
+    <section id="tour" class="guide-sec">
+      <div class="sec-head"><h2>工作台排版导览</h2><span>左舞台 + 右检查器，中间竖条与底部横条均可自由拖动调节比例</span></div>
+      <div class="tour">
+        <div>
+          <input type="radio" name="tour" id="tour-video" checked>
+          <input type="radio" name="tour" id="tour-t2i">
+          <div class="tour-switch">
+            <label for="tour-video">视频标注排版</label>
+            <label for="tour-t2i">文生图标注排版</label>
+          </div>
+          <div class="mock" aria-label="剪迹双栏界面示意">
+            <div class="m-head"><span class="num" style="position:static">1</span>← 任务清单 · <span class="v-only">切换视频 ‹ ›</span><span class="t-only">切换提示词 ‹ ›</span><em>保存进度条 · 回写导出</em></div>
+            <div class="m-stage"><span class="num">2</span><span class="v-only">▶ 视频舞台 + 关键帧缩略图栏</span><span class="t-only">▧ 提示词卡片 + 单图框选 / 多图对比</span></div>
+            <div class="m-strip"><span class="num">3</span><span class="pill-s">1 条目 ✓</span><span class="pill-s">2 条目</span><span class="pill-s">＋ 新增</span></div>
+            <div class="m-lower"><span class="num">4</span><b class="v-only">多轨道时间轴（缩放 · 磁吸拖拽）</b><b class="t-only">同提示词图片缩略图条（A / B / C）</b><div class="line" style="margin-top:8px"></div></div>
+            <div class="m-insp"><span class="num">5</span><strong>当前标注检查器</strong><div class="line"></div><div class="line"></div><span class="pill-s" style="width:max-content">标签 + 自定义标签</span><span class="pill-s" style="width:max-content">高频词条栏</span><div class="line" style="margin-top:auto"></div></div>
+          </div>
+          <p class="shortcut-tip">
+            <span class="v-only">视频常用快捷键：<kbd>Space</kbd>/<kbd>K</kbd> 播放暂停，<kbd>I</kbd>/<kbd>O</kbd> 设起终点，<kbd>,</kbd>/<kbd>.</kbd> 逐帧，<kbd>1</kbd>–<kbd>4</kbd> 选可回答性，<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 保存并下一条。</span>
+            <span class="t-only">文生图常用快捷键：<kbd>1</kbd>–<kbd>5</kbd> 打分，<kbd>←</kbd>/<kbd>→</kbd> 切图，<kbd>C</kbd> 单图/对比，<kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销，<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 保存并下一条。</span>
+          </p>
+        </div>
+        <ol class="legend">
+          <li><b>1</b><div><strong>任务顶栏</strong>快速切换当前视频或提示词组，实时显示组内保存进度，一键返回清单或回写导出。</div></li>
+          <li><b>2</b><div><strong>主媒体舞台</strong>视频支持填充画面与关键帧快速跳转；文生图支持缩放、拖拽绘制缺陷框与并排点击排序。</div></li>
+          <li><b>3</b><div><strong>本组条目胶囊条</strong>横向展示当前视频/提示词下的全部标注条目及保存/驳回状态，可一键新增标注。</div></li>
+          <li><b>4</b><div><strong>时间轴 / 图片条</strong>视频可自由增删命名轨道、拖动片段起止；文生图展示同组全部图片与关联标注角标。</div></li>
+          <li><b>5</b><div><strong>右侧检查器</strong>集中完成时间/图片核对、内容填写、Excel 下拉/三级标签选择、自定义标签、词条插入与一键复用上一条。</div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="qc" class="guide-sec">
+      <div class="sec-head"><h2>实时质检与导入抽检</h2><span>与标注共用同一套工作台操作体验，可跟随在线标注员，或导入 Excel 分层抽检、记录修改意见</span></div>
+      <div class="qc-grid">
+        <div class="card-box">
+          <p class="muted" style="line-height:1.8">质检员从顶部“质检入口”登记姓名后，可上传视频、文生图或文本标注结果 Excel，设置按比例、固定条数或全检抽样（支持按任务类型分层，相同抽样编号可复现同一批次）。在检查器顶部直接给出判定：</p>
+          <div class="verdict-pills">
+            <span class="vp-pass">✓ 通过</span>
+            <span class="vp-fixed">✎ 修改后通过（记录修改前后值）</span>
+            <span class="vp-reject">✕ 驳回（写回“质检驳回”状态）</span>
+          </div>
+          <div class="mode-foot">
+            <a class="button qc-link tiny" href="质检.html">打开质检工作台 →</a>
+            <a class="button ghost tiny" href="samples/portfolio_cases/视频质检示例.xlsx" download>下载视频质检示例</a>
+            <a class="button ghost tiny" href="samples/portfolio_cases/文生图质检示例.xlsx" download>下载文生图质检示例</a>
+          </div>
+        </div>
+        <ol class="legend">
+          <li><b>1</b><div><strong>一键体验示例</strong>首次进入可在质检台点击“用示例数据体验”，自动加载已标注数据并抽取 50% 批次。</div></li>
+          <li><b>2</b><div><strong>直接修正与一键撤销</strong>发现轻微错漏可直接修改下方字段，检查器实时展示删除线原值与修改后新值。</div></li>
+          <li><b>3</b><div><strong>返工闭环</strong>驳回条目导出后状态记为“质检驳回”，标注员重新导入工作台时会以红色徽章高亮在“待修复”列表。</div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="excel" class="guide-sec">
+      <div class="sec-head"><h2>Excel 工作表与下拉验证约定</h2><span>原表已有下拉自动分组读取，导出时自动补齐并延伸下拉选项</span></div>
+      <div class="excel-grid">
+        <div class="card-box" style="padding:0; overflow:hidden">
+          <table class="conv-table">
+            <thead><tr><th>工作表</th><th>用途说明</th><th>导出回写行为</th></tr></thead>
+            <tbody>
+              <tr><td>标注数据</td><td>一行一条标注任务。列名不同可在预检页手动指定映射。</td><td>仅修改已映射单元格；新增标注追加在表尾；删除原行仅清空内容不串行。</td></tr>
+              <tr><td>标注规则</td><td>在右侧“规则”抽屉中只读对照查看。</td><td>原样保留，不改动。</td></tr>
+              <tr><td>标签体系</td><td>一级/二级/三级标签树；若数据表标签列自带 Excel 下拉（如“【维度】选项”），工作台自动按维度分组呈现。</td><td>新增“自定义标签”时自动同步写入标签体系表或重写标签列下拉。</td></tr>
+              <tr><td>词条索引</td><td>检索词与标准说法两列，高频词条显示在填写框下方的「提示词条」。</td><td>通过“＋写入索引表 / ✎编辑”修改的词条同步写回该表并扩展筛选范围。</td></tr>
+              <tr><td>质检表</td><td>质检模式下导出时自动生成。</td><td>在工作簿末尾新增“质检记录”与“质检汇总”两张工作表。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="notes-stack">
+          <div class="card-box"><h3>Excel 下拉同步</h3><p>任务类型、可回答性、信息来源、评分、标签等固定选项列，导出后均带与工作台一致的 Excel 数据验证下拉，新增行也会自动覆盖；选项超 255 字符时自动存入隐藏的“下拉选项”工作表。</p></div>
+          <div class="card-box"><h3>草稿与交付建议</h3><p>本机草稿按原文件 SHA-256 指纹分别保存。可从启动台恢复任意已缓存的工作簿，正式交付使用通过校验的导出文件。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="guide-sec faq">
+      <div class="sec-head"><h2>常见问题</h2></div>
+      <details><summary>视频或图片提示“加载失败 / 未找到”如何处理？</summary><p>本地路径在不同电脑上可能变化：视频工作台点击播放条右侧“素材 → 选单个视频”选择对应文件；文生图工作台点击“绑定文件夹”选择图片所在目录，系统会自动按文件名匹配全表图片，且不会篡改原表路径字符串。</p></details>
+      <details><summary>导出时为什么会自动跳转到某一条标注？</summary><p>导出前工作台会按行检查必填项、时间段合法性、评分范围、多图排序完整性以及是否已保存。若发现漏填或未保存修改，会自动打开对应条目并高亮聚焦到待处理字段。</p></details>
+      <details><summary>如何设置质检入口的访问密码？</summary><p>用记事本打开 <code>prototype/qc_config.js</code>，按文件内注释填入密码的 SHA-256 十六进制摘要即可启用密码校验；留空时输入姓名即可直接进入。</p></details>
+    </section>
+
+    <footer class="guide-foot">
+      <span>剪迹 · 本地标注与质检工作台 v2.3</span>
+      <a href="index.html">启动台首页</a>
+      <a href="视频标注工作台.html">视频标注工作台</a>
+      <a href="文生图工作台.html">文生图标注工作台</a>
+      <a href="文本标注工作台.html">文本标注工作台</a>
+      <a href="质检.html">抽检质检工作台</a>
+      <a href="使用说明.txt">离线使用说明</a>
+      <a href="prototype/media/来源与许可.md">示例素材来源与许可</a>
+    </footer>
+  </main>
+</body>
+</html>

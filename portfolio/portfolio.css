@@ -1,0 +1,119 @@
+:root {
+  color-scheme: dark;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  color: #f3ebd9;
+  background: #171b18;
+  font-synthesis: none;
+  --muted: #c4c3b1;
+  --line: #45483b;
+  --gold: #efd398;
+  --panel: #212820;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-width: 0;
+  line-height: 1.65;
+  background: radial-gradient(ellipse at 85% 0%, #393522 0, transparent 42rem), #171b18;
+}
+a { color: inherit; text-underline-offset: .2em; }
+a:hover { color: var(--gold); }
+a:focus-visible { outline: 2px solid #fff1c9; outline-offset: 4px; }
+img { display: block; width: 100%; height: auto; }
+.wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+.site-head .wrap, .site-foot .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.site-head { border-bottom: 1px solid var(--line); }
+.site-head .wrap { min-height: 70px; }
+.brand { font-family: "Songti SC", "SimSun", serif; font-size: 1.28rem; font-weight: 700; }
+.site-head a { text-decoration: none; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: .92rem; }
+.site-nav [aria-current] { color: var(--gold); }
+main { padding-block: 48px 70px; }
+section + section { margin-top: 48px; }
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2 { line-height: 1.25; }
+h1 {
+  font-family: "Songti SC", "SimSun", serif;
+  font-weight: 700;
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  letter-spacing: -.025em;
+}
+h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); }
+h3 { font-size: 1.1rem; line-height: 1.4; }
+.lead { max-width: 42rem; margin-top: 12px; color: var(--muted); font-size: 1.06rem; }
+.kicker { font-size: .86rem; letter-spacing: .1em; color: var(--gold); margin-bottom: 8px; }
+.project-list { display: grid; gap: 24px; }
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 4vw, 50px);
+  padding: clamp(20px, 4vw, 42px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.project h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.project p + p, .project h2 + p { margin-top: 10px; }
+.summary, figcaption, .credit, .site-foot { color: var(--muted); }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 15px;
+  border: 1px solid #9d9070;
+  border-radius: 7px;
+  font-size: .94rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.button:hover { background: #3a3b2b; }
+.button.primary { color: #231b12; background: var(--gold); border-color: var(--gold); }
+.button.primary:hover { background: #ffe5b2; }
+.preview img, .screens img { border: 1px solid #585c4e; border-radius: 8px; }
+figcaption { margin-top: 7px; font-size: .83rem; }
+.detail-heading h1 { font-size: clamp(2rem, 5.4vw, 3.65rem); }
+.section-intro { margin-top: 7px; color: var(--muted); }
+.try { margin-top: 32px; }
+.mode-list, .screens { display: grid; gap: 14px; }
+.mode-list { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 15px; }
+.mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+.mode p { color: var(--muted); margin: 6px 0 14px; }
+.mode .button { margin-top: auto; }
+.credit { font-size: .83rem; margin-top: 12px; }
+.case-notes { display: grid; grid-template-columns: 11rem 1fr; gap: 12px 24px; margin: 17px 0 0; }
+.case-notes dt { font-weight: 700; }
+.case-notes dd { margin: 0; color: var(--muted); }
+.screens { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 15px; }
+.site-foot { border-top: 1px solid var(--line); font-size: .84rem; }
+.site-foot .wrap { min-height: 60px; }
+@media (max-width: 740px) {
+  .wrap { width: calc(100% - 32px); }
+  .site-head .wrap { min-height: 58px; gap: 12px; }
+  main { padding-block: 34px 48px; }
+  section + section { margin-top: 34px; }
+  .project, .mode-list, .screens, .case-notes { grid-template-columns: 1fr; }
+  .project { align-items: start; }
+  .case-notes { gap: 4px; }
+  .case-notes dd + dt { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Keep the first project close to the page heading. */
+main > h1 + .project-list { margin-top: 22px; }

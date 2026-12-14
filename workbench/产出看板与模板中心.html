@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剪迹 · 产出统计与规范模板中心</title>
+  <link rel="icon" href="prototype/mark.png">
+  <link rel="stylesheet" href="prototype/style.css?v=jj26">
+  <link rel="stylesheet" href="prototype/workbench.css?v=jj28">
+  <link rel="stylesheet" href="prototype/theme.css?v=jj26">
+  <script defer src="prototype/vendor/fflate-0.8.2.js"></script>
+  <script defer src="prototype/xlsx_tools.js?v=jj26"></script>
+  <script defer src="prototype/io_formats.js?v=jj28"></script>
+  <script defer src="prototype/theme.js?v=jj26"></script>
+  <style>
+    .hub-page {
+      width: min(100%, 1080px);
+      margin-inline: auto;
+      padding: 28px clamp(16px, 3vw, 32px) 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .page-hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .page-hero h1 { font-size: 22px; margin-bottom: 4px; letter-spacing: -0.02em; }
+    .page-hero p { font-size: 13px; color: var(--muted); }
+    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow-xs);
+    }
+    .kpi-card span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-card strong { font: 700 24px/1.1 var(--mono); color: var(--ink); }
+    .kpi-card small { display: block; margin-top: 6px; font-size: 11.5px; color: var(--faint); }
+    .kpi-card.warn strong { color: var(--warning); }
+    .kpi-card.accent strong { color: var(--accent); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .panel-head h2 { font-size: 15px; font-weight: 600; }
+    .mod-list { display: grid; gap: 10px; }
+    .mod-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--subtle);
+    }
+    .mod-meta strong { display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px; }
+    .mod-meta span { font-size: 12px; color: var(--muted); }
+    .tag-rank-list { display: grid; gap: 8px; }
+    .tag-rank-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 36px; align-items: center; gap: 8px; font-size: 12px; }
+    .tag-rank-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+    .tag-rank-bar { height: 7px; border-radius: 999px; background: var(--raised); overflow: hidden; }
+    .tag-rank-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+    .tag-rank-row b { text-align: right; font-family: var(--mono); color: var(--muted); font-size: 11.5px; }
+
+    .tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .tpl-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tpl-card h3 { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .tpl-card p { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+    .tpl-formats { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tpl-formats code {
+      font: 600 11px var(--mono);
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      border: 1px solid var(--accent-line);
+    }
+    .tpl-cols {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      line-height: 1.6;
+    }
+    .tpl-actions { margin-top: auto; padding-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col, .tpl-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand"><span class="brand-icon" aria-hidden="true"></span>剪迹</a>
+    <span class="topbar-sep" aria-hidden="true"></span>
+    <span class="muted tiny">产出统计与规范模板中心</span>
+    <span class="top-spacer"></span>
+    <a class="button ghost tiny" href="视频标注工作台.html">视频标注</a>
+    <a class="button ghost tiny" href="文生图工作台.html">文生图标注</a>
+    <a class="button ghost tiny" href="文本标注工作台.html">文本标注</a>
+    <a class="button ghost tiny" href="质检.html">质检台</a>
+  </header>
+
+  <main class="hub-page">
+    <section class="page-hero">
+      <div>
+        <h1>产出看板与规范模板中心</h1>
+        <p>实时汇总本机三大模块的标注进度、存疑待确认条目与高频问题标签分布，并提供各题型专属导入导出标准模板。</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" id="backup-export-btn">⬇ 备份本机全部草稿 (.json)</button>
+        <button type="button" id="backup-import-btn">⬆ 恢复草稿备份</button>
+        <input type="file" id="backup-file-input" accept=".json" hidden>
+      </div>
+    </section>
+
+    <section class="kpi-grid" id="kpi-grid" aria-label="核心统计指标"></section>
+
+    <section class="two-col">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>各模块当前任务与待办直达</h2>
+          <span class="muted tiny">跨模块切换自动驻留恢复</span>
+        </div>
+        <div class="mod-list" id="mod-list"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>高频问题标签 Top 8</h2>
+          <button type="button" class="tiny ghost" id="reset-tag-freq">重置频次</button>
+        </div>
+        <div class="tag-rank-list" id="tag-rank-list"></div>
+      </div>
+    </section>
+
+    <section id="templates">
+      <div class="panel-head" style="margin-bottom:12px">
+        <h2>三大工作台专属文件格式与标准模板</h2>
+        <span class="muted tiny">不同标注模块采用各自独立的领域文件格式与字段结构</span>
+      </div>
+      <div class="tpl-grid">
+        <article class="tpl-card">
+          <h3>▶ 视频标注格式规范</h3>
+          <div class="tpl-formats">
+            <code>.xlsx</code><code>.srt</code><code>.vtt</code><code>.json</code><code>.csv</code>
+          </div>
+          <p>支持直接导入外挂字幕轨（<code>.srt/.vtt</code>）自动转化为起止秒数分段，导出时可一键输出剪映/PR兼容字幕或视频多模态训练集 JSON。</p>
+          <div class="tpl-cols"><b>标准字段：</b>编号 · 视频 · 任务类型 · 描述范围 · 开始时间(秒) · 结束时间(秒) · 描述 / 问题 / 标准答案 · 问题标签 · 信息来源</div>
+          <div class="tpl-actions">
+            <button type="button" class="primary tiny" data-dl-tpl="video:xlsx">下载 .xlsx 模板</button>
+            <button type="button" class="tiny" data-dl-tpl="video:srt">下载 .srt 字幕模板</button>
+            <a class="button tiny ghost" href="视频标注工作台.html">打开工作台 →</a>
+          </div>
+        </article>
+
+        <article class="tpl-card">
+          <h3>▧ 文生图标注格式规范</h3>
+          <div class="tpl-formats">
+            <code>.xlsx</code><code>metadata.jsonl</code><code>dpo.jsonl</code><code>.csv</code>
+          </div>
+          <p>支持 HuggingFace / Kohya 图文对 <code>metadata.jsonl</code> 直接导入评测，多图排序结果可自动展开为 <code>chosen / rejected</code> 偏好训练对。</p>
+          <div class="tpl-cols"><b>标准字段：</b>编号 · 图片 · 任务类型 · 提示词 · 负向提示词 · 一致性评分 · 美观度评分 · 缺陷区域 · 反推提示词 · 排序结果 · 问题标签</div>
+          <div class="tpl-actions">
+            <button type="button" class="primary tiny" data-dl-tpl="t2i:xlsx">下载 .xlsx 模板</button>
+            <button type="button" class="tiny" data-dl-tpl="t2i:jsonl">下载 metadata.jsonl</button>
+            <a class="button tiny ghost" href="文生图工作台.html">打开工作台 →</a>
+          </div>
+        </article>
+
+        <article class="tpl-card">
+          <h3>✎ 文本对话标注格式规范</h3>
+          <div class="tpl-formats">
+            <code>messages.jsonl</code><code>dpo.jsonl</code><code>.xlsx</code><code>.csv</code>
+          </div>
+          <p>原生识别 OpenAI <code>messages</code>、ShareGPT 多轮对话与 Alpaca 语料；导出时自动合成通过/改写后的 SFT 微调集与改写前后 DPO 偏好集。</p>
+          <div class="tpl-cols"><b>标准字段：</b>编号 · 用户提问 · 模型回答 · 参考回答（默认展开）· 审核结果 · 问题标签 · 问题备注 · 改写回答（多轮自动扩展）</div>
+          <div class="tpl-actions">
+            <button type="button" class="primary tiny" data-dl-tpl="text:jsonl">下载 messages.jsonl</button>
+            <button type="button" class="tiny" data-dl-tpl="text:xlsx">下载 .xlsx 模板</button>
+            <a class="button tiny ghost" href="文本标注工作台.html">打开工作台 →</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const $ = (s) => document.querySelector(s);
+      const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+      const toast = (msg) => {
+        const el = $('#toast');
+        el.textContent = msg;
+        el.hidden = false;
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.hidden = true; }, 4000);
+      };
+
+      const MODS = [
+        { kind: 'video', name: '▶ 视频标注工作台', key: 'framewords-excel-draft-v2', href: '视频标注工作台.html' },
+        { kind: 't2i', name: '▧ 文生图标注工作台', key: 'framewords-t2i-draft-v1', href: '文生图工作台.html' },
+        { kind: 'text', name: '✎ 文本对话标注工作台', key: 'framewords-text-draft-v1', href: '文本标注工作台.html' },
+      ];
+
+      function renderDashboard() {
+        let totalDone = 0, totalPatches = 0, totalFlagged = 0, activeMods = 0;
+        const modHtml = MODS.map((m) => {
+          let draft = null;
+          try { draft = window.FramewordsIO.listDrafts(m.key).find(item => !item.demo); } catch {}
+          const done = draft ? Object.keys(draft.completed || {}).length : 0;
+          const patches = draft ? Object.keys(draft.patches || {}).length : 0;
+          const flags = draft?.hash ? (window.FramewordsIO?.flagCount(draft.hash) || 0) : 0;
+          if (draft?.fileName) activeMods++;
+          totalDone += done;
+          totalPatches += patches;
+          totalFlagged += flags;
+          return `<div class="mod-row">
+            <div class="mod-meta">
+              <strong>${esc(m.name)}</strong>
+              <span>${draft?.fileName ? `${esc(draft.fileName)} · 已完成 <b>${done}</b> 条 · 修改 ${patches} 格${flags ? ` · <b style="color:var(--warning)">⚑ 存疑 ${flags} 条</b>` : ''}` : '尚未载入正式文件 · 点击右侧可直接进入工作台'}</span>
+            </div>
+            <a class="button tiny ${draft?.fileName ? 'primary' : ''}" href="${draft?.hash ? m.href + '?resume=' + encodeURIComponent(draft.hash) : m.href}">${draft?.fileName ? '继续标注 →' : '进入工作台'}</a>
+          </div>`;
+        }).join('');
+        $('#mod-list').innerHTML = modHtml;
+
+        const annotator = window.FramewordsIO?.getAnnotator() || '';
+        $('#kpi-grid').innerHTML = `
+          <div class="kpi-card accent"><span>累计已完成条目</span><strong>${totalDone}</strong><small>本机共修改 ${totalPatches} 处单元格</small></div>
+          <div class="kpi-card ${totalFlagged ? 'warn' : ''}"><span>待确认存疑条目</span><strong>${totalFlagged}</strong><small>${totalFlagged ? '可在各模块「清单 → 存疑」筛选处理' : '当前无存疑积压'}</small></div>
+          <div class="kpi-card"><span>活跃任务模块</span><strong>${activeMods} / 3</strong><small>IndexedDB 自动保持现场</small></div>
+          <div class="kpi-card"><span>当前标注员署名</span><strong style="font-size:18px;font-family:var(--sans)">${esc(annotator || '未设置')}</strong><small><a href="#" id="edit-ann-link" style="color:var(--accent)">点击修改署名 →</a></small></div>`;
+
+        $('#edit-ann-link')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          window.FramewordsIO?.openAnnotatorDialog();
+        });
+
+        let freq = {};
+        try { freq = JSON.parse(localStorage.getItem('jianji-tag-freq-v1') || '{}') || {}; } catch {}
+        const entries = Object.entries(freq).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        const maxCount = entries[0]?.[1] || 1;
+        $('#tag-rank-list').innerHTML = entries.length
+          ? entries.map(([name, count]) => `<div class="tag-rank-row"><span title="${esc(name)}">${esc(name)}</span><div class="tag-rank-bar"><i style="width:${Math.round(count / maxCount * 100)}%"></i></div><b>${count}次</b></div>`).join('')
+          : '<p class="muted tiny" style="padding:12px 0">开始勾选「问题标签」后，这里会自动统计高频问题分布，并将最常用标签排到标注面板前排。</p>';
+      }
+
+      renderDashboard();
+      window.addEventListener('jianji:annotator-changed', renderDashboard);
+
+      $('#reset-tag-freq').addEventListener('click', () => {
+        localStorage.removeItem('jianji-tag-freq-v1');
+        renderDashboard();
+        toast('已重置问题标签使用频次统计。');
+      });
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-dl-tpl]');
+        if (!btn) return;
+        const [kind, tpl] = btn.dataset.dlTpl.split(':');
+        window.FramewordsIO?.downloadTemplate(kind, tpl);
+        toast('标准模板已开始下载。');
+      });
+
+      // 本机草稿与词条防丢备份导出 / 恢复
+      $('#backup-export-btn').addEventListener('click', () => {
+        const dump = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (/^(framewords-|jianji-)/.test(k)) dump[k] = localStorage.getItem(k);
+        }
+        const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        window.FramewordsIO?.downloadBlob(new Blob([JSON.stringify({ app: 'jianji-backup-v1', exportedAt: new Date().toISOString(), data: dump }, null, 2)], { type: 'application/json;charset=utf-8' }), `剪迹_本机标注进度备份_${day}.json`);
+        toast('本机草稿、快捷词条与标签统计备份已导出。');
+      });
+
+      $('#backup-import-btn').addEventListener('click', () => $('#backup-file-input').click());
+      $('#backup-file-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!parsed?.data || typeof parsed.data !== 'object') throw new Error('不是有效的剪迹备份文件');
+          let count = 0;
+          for (const [k, v] of Object.entries(parsed.data)) {
+            if (/^(framewords-|jianji-)/.test(k) && typeof v === 'string') {
+              localStorage.setItem(k, v);
+              count++;
+            }
+          }
+          renderDashboard();
+          toast(`已成功恢复 ${count} 项草稿与本机配置！`);
+        } catch (err) {
+          toast('备份恢复失败：' + err.message);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

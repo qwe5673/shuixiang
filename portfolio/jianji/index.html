@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="剪迹多模态标注工作台案例。了解标注流程、体验优化，并在三种工作台里查看已填写的标注成果。">
+  <title>剪迹 · 多模态标注工作台｜水乡小筑</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../portfolio.css">
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="../../index.html">水乡小筑</a>
+      <nav class="site-nav" aria-label="网站导航">
+        <a href="../index.html">作品集</a>
+        <a href="#try">标注成果</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="detail-heading">
+      <h1>剪迹 · 多模态标注工作台</h1>
+      <p class="lead">面向视频、生成图片和对话数据的标注工作台。项目围绕两件事改进：让新手知道怎么写，让高频标注操作更顺手。</p>
+    </div>
+    <section class="try" id="try" aria-labelledby="try-title">
+      <h2 id="try-title">标注成果</h2>
+      <p class="section-intro">打开工作台，在任务清单里点开任意一条，查看素材和已填写的标注字段。</p>
+      <div class="mode-list">
+        <article class="mode">
+          <h3>视频标注</h3>
+          <p>5 条高清实拍，题材覆盖水下观察、户外攀冰、间歇泉、街巷列车和厨房备菜，共 20 条标注，覆盖景别构图、运镜、画面证据和事件入出点。</p>
+          <a class="button primary" href="../../workbench/视频标注工作台.html?sample=completed#tasks">查看视频标注</a>
+        </article>
+        <article class="mode">
+          <h3>文生图一致性</h3>
+          <p>5 张实拍照片、16 条标注，包含图文评分、质量检查、反推提示词和多图排序。</p>
+          <a class="button" href="../../workbench/文生图工作台.html?sample=completed#tasks">查看文生图标注</a>
+        </article>
+        <article class="mode">
+          <h3>文本对话标注</h3>
+          <p>初中 2 道、高中 3 道，共 7 轮。逐题定位候选解答中的错误或通过依据，校验边界、等价变形和结论。</p>
+          <a class="button" href="../../workbench/文本标注工作台.html?sample=completed#tasks">查看文本标注</a>
+        </article>
+      </div>
+      <a class="button" href="../../workbench/samples/portfolio_cases/guide.html">试标与下载</a>
+    </section>
+    <section aria-labelledby="case-title">
+      <h2 id="case-title">项目实践</h2>
+      <dl class="case-notes">
+        <dt>项目背景</dt>
+        <dd>新手容易卡在空白描述框上。高频作业中，反复找词条、定位片段或标签选错，也会打断标注节奏。</dd>
+        <dt>具体工作</dt>
+        <dd>在输入框旁提供可展开的分步提示和示例，把常用提示词条放到字段下方。修复问题标签错选与点击后滚动跳回，补上本地视频和图片导入，并支持按片段播放和逐帧查看。</dd>
+        <dt>演示覆盖</dt>
+        <dd>提供独立的视频、文生图和文本样例，可体验从打开样例、填写描述或选择标签到导出结果的流程。</dd>
+      </dl>
+    </section>
+    <section aria-labelledby="screens-title">
+      <h2 id="screens-title">工作台实拍</h2>
+      <div class="screens">
+        <figure>
+          <img src="../assets/jianji-video.png" width="1366" height="768" loading="lazy" alt="左侧显示视频与播放控制，右侧显示视频片段描述和示例。">
+          <figcaption>视频工作台 · 片段描述提示</figcaption>
+        </figure>
+        <figure>
+          <img src="../assets/jianji-image.png" width="1366" height="768" loading="lazy" alt="左侧显示示例图，右侧显示主体、场景、光线与风格等写作提示。">
+          <figcaption>文生图工作台 · 看图写描述</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+  <footer class="site-foot"><div class="wrap"><span>水乡小筑</span><a href="../index.html">返回作品集</a></div></footer>
+</body>
+</html>

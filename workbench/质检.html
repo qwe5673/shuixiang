@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>剪迹 · 抽检与实时质检工作台</title>
+  <link rel="icon" href="prototype/mark.png">
+  <link rel="stylesheet" href="prototype/style.css?v=jj25">
+  <link rel="stylesheet" href="prototype/qc_style.css?v=jj25">
+  <link rel="stylesheet" href="prototype/theme.css?v=jj25">
+  <script defer src="prototype/vendor/sha256.js"></script>
+  <script defer src="prototype/theme.js?v=jj25"></script>
+  <script defer src="prototype/qc_config.js?v=jj25"></script>
+  <script defer src="prototype/qc.js?v=jj25"></script>
+  <script defer src="prototype/live.js?v=jj25"></script>
+  <script defer src="prototype/panels.js?v=jj25"></script>
+  <style>
+    .qc-main {
+      width: min(100%, 1040px);
+      margin-inline: auto;
+      padding: clamp(24px, 4vh, 44px) clamp(16px, 3vw, 32px) 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* 登录入口 */
+    .gate {
+      min-height: calc(100dvh - var(--header-height));
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+    .gate-card {
+      width: min(390px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+    .gate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-line);
+      color: var(--warning);
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .gate-card h1 { font-size: 21px; margin-bottom: 6px; }
+    .gate-card > p { color: var(--muted); font-size: 12.5px; line-height: 1.65; margin-bottom: 18px; }
+    .gate-field { display: grid; gap: 5px; margin-bottom: 12px; }
+    .gate-field label { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+    .gate-field input { width: 100%; min-height: 36px; }
+    .gate-error { color: var(--danger); font-size: 12px; min-height: 18px; }
+    .gate-submit { width: 100%; min-height: 38px; margin-top: 6px; }
+    .gate-note {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.6;
+    }
+
+    /* 质检主控台 */
+    .qc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .qc-head h1 { font-size: clamp(22px, 2.6vw, 28px); margin-bottom: 4px; }
+    .qc-head p { color: var(--muted); font-size: 13px; }
+    .qc-who {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+    }
+    .qc-who strong { color: var(--warning); }
+
+    .way-block { display: grid; gap: 10px; }
+    .way-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .way-head h2 { font-size: 14.5px; font-weight: 650; }
+    .way-head span { font-size: 12px; color: var(--muted); }
+
+    .live-sessions { display: grid; gap: 8px; }
+    .live-session {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--success-line);
+      border-left: 3px solid var(--success);
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow-xs);
+    }
+    .live-session .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      flex: none;
+      box-shadow: 0 0 0 3px var(--success-soft);
+    }
+    .live-session strong { font-size: 13.5px; color: var(--ink); }
+    .live-session p { margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .live-session .button { margin-left: auto; }
+    .live-empty {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px dashed var(--line-strong);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .live-empty strong { color: var(--ink-2); font-weight: 600; }
+
+    /* 三类抽检入口卡片 */
+    .entries {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .entry {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .entry:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
+    .entry h3 {
+      font-size: 15.5px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .entry h3 i {
+      font-style: normal;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--warning-soft);
+      color: var(--warning);
+      font-size: 13px;
+    }
+    .entry p { color: var(--muted); font-size: 12.5px; line-height: 1.65; margin-bottom: 16px; flex: 1; }
+    .entry-actions {
+      display: flex;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .entry-actions .primary { flex: 1; min-height: 34px; }
+
+    /* 折叠参考说明（避免长篇表格喧宾夺主） */
+    .qc-ref-details {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .qc-ref-details summary {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .qc-ref-details summary::after { content: "展开规范 ▾"; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+    .qc-ref-details[open] summary::after { content: "收起 ▴"; }
+    .qc-ref-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 16px; }
+    .issue-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .issue-cols div { background: var(--subtle); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+    .issue-cols h4 { font-size: 12.5px; margin-bottom: 8px; color: var(--ink); }
+    .issue-cols span {
+      display: inline-block;
+      font-size: 11px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin: 0 4px 5px 0;
+      color: var(--muted);
+    }
+
+    @media (max-width: 880px) {
+      .entries, .issue-cols { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="qc-mode">
+  <header class="topbar">
+    <a href="index.html" class="brand" title="返回剪迹启动台"><span class="brand-icon" aria-hidden="true"></span>剪迹</a>
+    <button type="button" class="app-switcher-btn" popovertarget="app-switcher" aria-label="切换模块">质检总台</button>
+    <span class="top-spacer"></span>
+    <span id="build-tag">质检模式</span>
+  </header>
+
+  <div class="popup app-switcher-menu" id="app-switcher" popover aria-label="模块切换菜单">
+    <a href="index.html"><span>⌂ 启动台首页</span><small>入口</small></a>
+    <hr>
+    <a href="视频标注工作台.html"><span>▶ 视频标注</span><small>标注端</small></a>
+    <a href="文生图工作台.html"><span>▧ 文生图标注</span><small>标注端</small></a>
+    <a href="文本标注工作台.html"><span>✎ 文本对话标注</span><small>标注端</small></a>
+    <hr>
+    <a href="质检.html" aria-current="page"><span>✓ 抽检与实时质检</span><small>当前</small></a>
+    <a href="开始使用.html"><span>📖 使用指南</span></a>
+  </div>
+
+  <div class="gate" id="gate" hidden>
+    <form class="gate-card" id="gate-form" autocomplete="off">
+      <span class="gate-badge">QUALITY CONTROL</span>
+      <h1>登记质检员身份</h1>
+      <p>姓名将自动写入导出的「质检记录」与「质检汇总」工作表。</p>
+      <div class="gate-field">
+        <label for="qc-name">质检员姓名</label>
+        <input id="qc-name" required maxlength="20" placeholder="例如：王质检">
+      </div>
+      <div class="gate-field" id="password-field">
+        <label for="qc-password">访问密码</label>
+        <input id="qc-password" type="password" placeholder="请输入质检访问密码">
+      </div>
+      <div class="gate-error" id="gate-error" role="alert"></div>
+      <button type="submit" class="primary gate-submit">进入质检工作台 →</button>
+      <p class="gate-note" id="gate-note"></p>
+      <div style="margin-top:12px; text-align:center">
+        <a href="index.html" id="gate-back" class="tiny muted">← 返回启动台首页</a>
+      </div>
+    </form>
+  </div>
+
+  <main class="qc-main" id="console" hidden>
+    <header class="qc-head">
+      <div>
+        <h1>抽检与实时质检</h1>
+        <p>支持跟随在线标注员同步审阅，或导入已完成的 <code>.xlsx</code> 按比例分层抽检并输出报告。</p>
+      </div>
+      <div class="qc-who">
+        <strong id="who"></strong>
+        <button type="button" class="tiny ghost" id="logout">切换身份</button>
+      </div>
+    </header>
+
+    <section class="way-block" aria-label="实时质检会话">
+      <div class="way-head">
+        <h2>实时在线会话</h2>
+        <span id="live-transport">正在监听在线标注会话…</span>
+      </div>
+      <div class="live-sessions" id="live-sessions">
+        <div class="live-empty"><span>正在查找共享中的标注会话…</span></div>
+      </div>
+    </section>
+
+    <section class="way-block" aria-label="导入抽检">
+      <div class="way-head">
+        <h2>导入结果抽检</h2>
+        <span>上传标注员导出的 Excel · 支持按比例 / 固定条数 / 分层随机抽样</span>
+      </div>
+      <div class="entries">
+        <article class="entry">
+          <h3><i>▶</i>视频标注质检</h3>
+          <p>按视频分组抽检描述、问答与事件时间段，可在时间轴复核片段并直接修正字段。</p>
+          <div class="entry-actions">
+            <a class="button primary" href="视频标注工作台.html?mode=qc">上传视频结果</a>
+            <a class="button tiny ghost" href="视频标注工作台.html?mode=qc&amp;demo=1">示例</a>
+          </div>
+        </article>
+
+        <article class="entry">
+          <h3><i>▧</i>文生图标注质检</h3>
+          <p>按提示词归组抽检评分、缺陷框选、图像反推与多图排序，支持直接调整框选与分数。</p>
+          <div class="entry-actions">
+            <a class="button primary" href="文生图工作台.html?mode=qc">上传文生图结果</a>
+            <a class="button tiny ghost" href="文生图工作台.html?mode=qc&amp;demo=1">示例</a>
+          </div>
+        </article>
+
+        <article class="entry">
+          <h3><i>✎</i>文本对话质检</h3>
+          <p>按单轮/多轮分层抽检对话审核结论、错误类型与改写文本，自动高亮删改差异。</p>
+          <div class="entry-actions">
+            <a class="button primary" href="文本标注工作台.html?mode=qc">上传对话结果</a>
+            <a class="button tiny ghost" href="文本标注工作台.html?mode=qc&amp;demo=1">示例</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <details class="qc-ref-details">
+      <summary>判定标准、问题分类与导出规范</summary>
+      <div class="qc-ref-body">
+        <div class="table-scroll">
+          <table class="qc-table">
+            <thead><tr><th style="width:140px">判定结论</th><th>处理逻辑与回写规则</th></tr></thead>
+            <tbody>
+              <tr><td><span class="qc-badge pass">✓ 通过</span></td><td>内容准确无误；若质检员改动了字段值，提交时自动归为「修改后通过」。</td></tr>
+              <tr><td><span class="qc-badge fixed">✎ 修改后通过</span></td><td>轻微瑕疵已由质检员直接修正，自动记录修改前后值并原位写回原表。</td></tr>
+              <tr><td><span class="qc-badge reject">✕ 驳回</span></td><td>需返工重标，必选问题类型并填写意见；状态写为「质检驳回」，标注员重导时高亮提醒。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="issue-cols" id="issue-cols"></div>
+      </div>
+    </details>
+  </main>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const QC = window.FramewordsQC;
+      const $ = (s) => document.querySelector(s);
+      const next = new URLSearchParams(location.search).get('next');
+      const safeNext = next && /^(视频标注工作台\.html|文生图工作台\.html|文本标注工作台\.html)\?mode=qc/.test(decodeURIComponent(next))
+        ? decodeURIComponent(next)
+        : '';
+
+      const issues = {
+        '视频标注': ['描述不准确或有遗漏', '时间段不准确', '答案错误', '可回答性判断错误', '事件名称或分类错误', '标签错误或遗漏', '信息来源选择错误', '不符合标注规则', '错别字或格式问题'],
+        '文生图标注': ['评分偏差', '缺失或错误元素遗漏', '缺陷未框选或框选不准', '缺陷说明不准确', '反推提示词不准确', '排序不合理', '标签错误或遗漏', '不符合标注规则', '错别字或格式问题'],
+        '文本标注': ['审核结果判断错误', '错误类型遗漏或错选', '问题备注不清楚', '改写仍有错误', '改写未保留原意或格式', '舍弃理由不充分', '优质源缺失或不可靠', '不符合标注规则', '错别字或格式问题'],
+      };
+      $('#issue-cols').innerHTML = Object.entries(issues).map(([kind, list]) => `<div><h4>${kind}</h4>${list.map((item) => `<span>${item}</span>`).join('')}</div>`).join('');
+
+      if (safeNext) {
+        const page = safeNext.split('?')[0];
+        const label = page.startsWith('视频') ? '视频标注' : page.startsWith('文生图') ? '文生图标注' : '文本标注';
+        $('#gate-back').href = page;
+        $('#gate-back').textContent = `← 返回${label}`;
+      }
+
+      function render() {
+        const session = QC.readSession();
+        const pwdOn = QC.passwordEnabled();
+        $('#gate').hidden = !!session;
+        $('#console').hidden = !session;
+        $('#password-field').hidden = !pwdOn;
+        if (session) {
+          $('#who').textContent = `质检员 · ${session.name}`;
+          $('#build-tag').textContent = `质检员 · ${session.name}`;
+        } else {
+          $('#build-tag').textContent = '质检模式';
+          setTimeout(() => $('#qc-name')?.focus(), 40);
+        }
+        $('#gate-note').textContent = pwdOn
+          ? '已启用访问密码校验，请联系项目管理员获取密码。'
+          : '当前免密进入（如需设置密码，可编辑 prototype/qc_config.js）。';
+      }
+
+      $('#gate-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const name = $('#qc-name').value.trim();
+        if (!name) { $('#gate-error').textContent = '请填写质检员姓名。'; return; }
+        if (!(await QC.verifyPassword($('#qc-password').value))) {
+          $('#gate-error').textContent = '访问密码不正确。';
+          $('#qc-password').select();
+          return;
+        }
+        QC.login(name);
+        $('#gate-error').textContent = '';
+        if (safeNext) { location.href = safeNext; return; }
+        render();
+      });
+
+      $('#logout').addEventListener('click', () => { QC.logout(); render(); });
+      render();
+
+      const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+      window.FramewordsLive?.discover((sessions, transport) => {
+        $('#live-transport').textContent = transport
+          ? `${transport.label}${transport.kind === 'server' ? '' : ' · 跨电脑同步请运行「启动实时同步服务.bat」'}`
+          : '';
+        $('#live-sessions').innerHTML = sessions.length
+          ? sessions.map((item) => {
+              const page = { video: '视频标注工作台.html', t2i: '文生图工作台.html', text: '文本标注工作台.html' }[item.kind] || '视频标注工作台.html';
+              const kindLabel = { video: '视频标注', t2i: '文生图标注', text: '文本标注' }[item.kind] || '标注';
+              return `<div class="live-session"><span class="dot"></span><div><strong>标注员 ${esc(item.name)} · ${kindLabel}</strong><p>${esc(item.fileName)} · ${item.row ? `正在标注第 ${item.row} 行 ${esc(item.rowLabel || '')}` : '已确认映射'}${item.progress ? ` · 已保存 ${item.progress.done}/${item.progress.total}` : ''}</p></div><a class="button primary tiny" href="${page}?mode=qc&amp;live=${encodeURIComponent(item.sid)}">跟随质检 →</a></div>`;
+            }).join('')
+          : '<div class="live-empty"><span><strong>暂无在线标注会话</strong> · 标注员导入工作簿并进入标注后会自动显示在此处</span></div>';
+      });
+    });
+  </script>
+</body>
+</html>

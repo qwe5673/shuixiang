@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剪迹 · 自动化工作流</title>
+  <link rel="icon" href="prototype/mark.png">
+  <link rel="stylesheet" href="prototype/style.css?v=jj25">
+  <link rel="stylesheet" href="prototype/dify_workflows.css?v=3">
+  <script defer src="prototype/dify_workflows.js?v=5"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand" title="返回剪迹启动台"><span class="brand-icon" aria-hidden="true"></span>剪迹</a>
+    <span class="topbar-sep" aria-hidden="true"></span>
+    <span class="muted tiny">自动化工作流</span>
+    <span class="top-spacer"></span>
+    <a class="button ghost tiny" href="视频标注工作台.html">返回视频标注</a>
+  </header>
+  <main class="workflow-page">
+    <div class="workflow-heading">
+      <h1>视频自动化工作流</h1>
+      <nav class="workflow-nav" aria-label="选择工作流">
+        <a href="#caption" aria-controls="workflow-caption" aria-current="page">Caption 初标与质检</a>
+        <a href="#evaluation" aria-controls="workflow-evaluation">视频评测与优化</a>
+      </nav>
+    </div>
+
+    <section class="workflow-panel" id="workflow-caption" data-workflow="caption" aria-label="Caption 初标与质检">
+      <form class="workflow-card workflow-form">
+        <h2>初标素材</h2>
+        <div class="workflow-field">
+          <label for="caption-files">视频或关键帧</label>
+          <label class="workflow-upload" for="caption-files">
+            <input id="caption-files" type="file" name="video_file" accept=".jpg,.jpeg,.png,.gif,.webp,.svg,.mp4,.mov,.mpeg,.webm" multiple required aria-label="选择视频或关键帧" aria-describedby="caption-file-limits">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>拖入或选择素材</strong>
+            <span id="caption-file-limits">最多 6 个文件 · 视频 100 MB / 图片 10 MB</span>
+          </label>
+          <ul class="workflow-files" data-files aria-label="已选素材" hidden></ul>
+        </div>
+        <label class="workflow-field">
+          <span>题材或补充说明 <small>选填</small></span>
+          <input name="scene_hint" maxlength="200" placeholder="例如：街景纪实，重点描述镜头运动">
+        </label>
+        <div class="workflow-actions">
+          <button type="submit" class="primary">运行初标</button>
+          <div class="workflow-action-note">
+            <span>素材将上传至 Dify</span>
+            <a href="https://udify.app/workflow/LNjGLjmJ5Oy8ei7l" target="_blank" rel="noopener noreferrer">打开 Dify ↗</a>
+          </div>
+        </div>
+      </form>
+      <section class="workflow-card workflow-result" aria-labelledby="caption-result">
+        <header class="result-header">
+          <h2 id="caption-result">初标结果</h2>
+          <button type="button" class="ghost tiny" data-copy hidden>复制结果</button>
+        </header>
+        <div class="result-status">
+          <p role="status" data-state="idle">等待提交素材</p>
+          <button type="button" class="ghost tiny" data-recover hidden>重新获取结果</button>
+        </div>
+        <div class="result-empty" data-empty>
+          <span class="result-icon caption-icon" aria-hidden="true"></span>
+          <strong>Caption 与质检结果会显示在这里</strong>
+          <p>复核后可复制回视频描述。</p>
+        </div>
+        <div class="result-body" data-output></div>
+      </section>
+    </section>
+
+    <section class="workflow-panel" id="workflow-evaluation" data-workflow="evaluation" aria-label="视频评测与优化" hidden>
+      <form class="workflow-card workflow-form">
+        <h2>评测素材</h2>
+        <div class="workflow-field">
+          <label for="evaluation-files">生成的视频或关键帧</label>
+          <label class="workflow-upload" for="evaluation-files">
+            <input id="evaluation-files" type="file" name="gen_video" accept=".jpg,.jpeg,.png,.gif,.webp,.svg,.mp4,.mov,.mpeg,.webm" multiple required aria-label="选择生成的视频或关键帧" aria-describedby="evaluation-file-limits">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>拖入或选择素材</strong>
+            <span id="evaluation-file-limits">最多 6 个文件 · 视频 100 MB / 图片 10 MB</span>
+          </label>
+          <ul class="workflow-files" data-files aria-label="已选素材" hidden></ul>
+        </div>
+        <label class="workflow-field">
+          <span>生成视频使用的提示词</span>
+          <textarea name="prompt_text" required maxlength="2000" placeholder="粘贴生成这段视频时用的原始提示词"></textarea>
+        </label>
+        <label class="workflow-field">
+          <span>模型版本号 <small>选填</small></span>
+          <input name="model_version" maxlength="64" placeholder="例如：V3.2">
+        </label>
+        <div class="workflow-actions">
+          <button type="submit" class="primary">运行评测</button>
+          <div class="workflow-action-note">
+            <span>素材将上传至 Dify</span>
+            <a href="https://udify.app/workflow/3FjywBxohThLpTmA" target="_blank" rel="noopener noreferrer">打开 Dify ↗</a>
+          </div>
+        </div>
+      </form>
+      <section class="workflow-card workflow-result" aria-labelledby="evaluation-result">
+        <header class="result-header">
+          <h2 id="evaluation-result">评测结果</h2>
+          <button type="button" class="ghost tiny" data-copy hidden>复制结果</button>
+        </header>
+        <div class="result-status">
+          <p role="status" data-state="idle">等待提交素材</p>
+          <button type="button" class="ghost tiny" data-recover hidden>重新获取结果</button>
+        </div>
+        <div class="result-empty" data-empty>
+          <span class="result-icon evaluation-icon" aria-hidden="true"></span>
+          <strong>五维评测报告会显示在这里</strong>
+          <p>查看评分、问题归因和优化建议。</p>
+        </div>
+        <div class="result-body" data-output></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

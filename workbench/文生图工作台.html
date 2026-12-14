@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剪迹 · 文生图标注工作台</title>
+  <link rel="icon" href="prototype/mark.png">
+  <link rel="stylesheet" href="prototype/style.css?v=jj27">
+  <link rel="stylesheet" href="prototype/excel_style.css?v=jj27">
+  <link rel="stylesheet" href="prototype/workbench.css?v=flow1212">
+  <link rel="stylesheet" href="prototype/t2i_style.css?v=jj36">
+  <link rel="stylesheet" href="prototype/qc_style.css?v=jj36">
+  <link rel="stylesheet" href="prototype/theme.css?v=jj27">
+  <link rel="stylesheet" href="prototype/efficiency.css?v=jj28">
+  <style>
+    .wb-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 10px var(--inspector-width, 392px);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+      gap: 4px;
+      padding: 10px 14px 12px;
+      height: 100%;
+      min-height: 0;
+    }
+    .wb-body > .wb-stage { min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+    .wb-stage > .image-stage { flex: 1 1 auto; min-height: 180px; position: relative; }
+    .wb-stage > .mini-timeline { flex: 0 0 auto; height: auto; max-height: 148px; }
+  </style>
+  <script defer src="prototype/vendor/sha256.js"></script>
+  <script defer src="prototype/vendor/fflate-0.8.2.js"></script>
+  <script defer src="prototype/launchpad_handoff.js?v=jj31"></script>
+  <script defer src="prototype/xlsx_tools.js?v=jj27"></script>
+  <script defer src="prototype/io_formats.js?v=jj31"></script>
+  <script defer src="prototype/issues.js?v=jj27"></script>
+  <script defer src="prototype/tags.js?v=jj30"></script>
+  <script defer src="prototype/export_board.js?v=jj27"></script>
+  <script defer src="prototype/live.js?v=jj27"></script>
+  <script defer src="prototype/qc_config.js?v=jj27"></script>
+  <script defer src="samples/portfolio_cases/cases.js?v=9"></script>
+  <script defer src="prototype/task_flow.js?v=flow1212"></script>
+  <script defer src="prototype/qc.js?v=flow1212"></script>
+  <script defer src="prototype/writing_guide.js?v=flow1212"></script>
+  <script defer src="prototype/t2i_app.js?v=flow1212"></script>
+  <script defer src="prototype/theme.js?v=jj27"></script>
+  <script defer src="prototype/layout.js?v=jj27"></script>
+  <script defer src="prototype/panels.js?v=jj27"></script>
+</head>
+<body class="t2i">
+  <header class="topbar">
+    <a href="index.html" class="brand" title="返回剪迹启动台"><span class="brand-icon" aria-hidden="true"></span>剪迹</a>
+    <button type="button" class="app-switcher-btn" popovertarget="app-switcher" aria-label="切换工作台模块">文生图标注</button>
+
+    <nav class="workflow-nav" aria-label="工作流程">
+      <button data-action="import">导入</button>
+      <button data-action="list" id="list-nav" aria-current="page" disabled>清单</button>
+      <button data-action="work" id="work-nav" disabled>标注</button>
+      <button data-action="preview" id="export-nav" disabled>导出</button>
+    </nav>
+
+    <span id="draft-status" role="status">尚未导入</span>
+    <span id="build-tag" title="当前版本">v2.3</span>
+  </header>
+
+  <div class="popup app-switcher-menu" id="app-switcher" popover aria-label="模块切换菜单">
+    <a href="index.html"><span>⌂ 启动台首页</span><small>入口</small></a>
+    <hr>
+    <a id="switch-workbench" href="视频标注工作台.html"><span>▶ 视频标注</span><small>切换</small></a>
+    <a href="文生图工作台.html" aria-current="page"><span>▧ 文生图标注</span><small>当前</small></a>
+    <a href="文本标注工作台.html"><span>✎ 文本对话标注</span><small>切换</small></a>
+    <hr>
+    <a id="qc-entry-link" href="质检.html"><span>✓ 抽检与实时质检</span></a>
+    <a href="产出看板与模板中心.html"><span>📊 产出看板与模板</span></a>
+    <a href="开始使用.html"><span>📖 使用指南</span></a>
+  </div>
+
+  <main id="import-view" class="page-container" hidden></main>
+  <main id="mapping-view" class="page-container" hidden></main>
+  <main id="list-view" class="page-container" hidden></main>
+  <main id="preview-view" class="page-container" hidden></main>
+
+  <main id="work-view" hidden>
+    <div class="wb" id="wb">
+      <header class="wb-head">
+        <button class="ghost tiny" data-action="list" id="back-list-btn">← 清单</button>
+        <select id="group-switch" class="video-switch" aria-label="切换提示词任务"></select>
+        <button class="icon" data-action="prev-group" id="prev-group" aria-label="上一组提示词">‹</button>
+        <button class="icon" data-action="next-group" id="next-group" aria-label="下一组提示词">›</button>
+        <span id="task-heading" class="muted tiny"></span>
+        <span class="chip" id="prompt-id-chip"></span>
+        <span class="chip mono" id="image-count-chip"></span>
+        <span class="chip" id="media-source-chip"></span>
+        <span class="top-spacer"></span>
+        <span class="wb-progress"><span id="wb-progress-text" class="tiny muted"></span><i><b id="wb-progress-bar"></b></i></span>
+        <button class="tiny rule-btn" data-action="rules" id="rules-button" title="查看本项目标注规则与本条要求（快捷键 R）">📖 标注规则</button>
+        <button class="tiny ghost" popovertarget="shortcut-guide" id="guide-button" title="查看快捷键（? 键）">快捷键</button>
+        <button class="tiny accent-outline" data-action="preview" id="wb-preview-btn">导出</button>
+      </header>
+
+      <div class="wb-body" id="wb-body">
+        <section class="wb-stage" aria-label="提示词与生成图片">
+          <div id="prompt-card" class="prompt-card" aria-label="当前提示词"></div>
+
+          <div class="image-stage" id="image-stage">
+            <div id="image-view"></div>
+            <div id="media-warning" hidden></div>
+            <div class="stage-badge" id="stage-badge"></div>
+            <strong id="media-name" hidden></strong>
+          </div>
+
+          <div class="video-resize" id="video-resize" role="separator" aria-orientation="horizontal" aria-label="调整图片舞台高度" tabindex="0" title="拖动调整图片区域高度，双击恢复自适应"></div>
+
+          <div class="player-bar image-controls">
+            <div class="segmented" role="group" aria-label="查看方式">
+              <button type="button" class="tiny" data-action="mode-single" id="mode-single">单图</button>
+              <button type="button" class="tiny" data-action="mode-compare" id="mode-compare">对比</button>
+            </div>
+            <button type="button" class="tiny ghost" data-action="prev-image" aria-label="上一张图片">‹ 上张</button>
+            <span class="mono time" id="image-info">0 / 0</span>
+            <button type="button" class="tiny ghost" data-action="next-image" aria-label="下一张图片">下张 ›</button>
+            <span class="top-spacer"></span>
+            <button type="button" class="tiny ghost" data-action="toggle-boxes" id="box-button" title="显示或隐藏画面质量缺陷框">▭ 缺陷框</button>
+            <select id="zoom" aria-label="图片缩放" class="tiny">
+              <option value="fit">适应窗口</option>
+              <option value="1">100%</option>
+              <option value="2">200%</option>
+            </select>
+            <button type="button" class="tiny ghost" data-action="toggle-strip-panel" id="strip-toggle-btn" title="展开或收起同组图片缩略图面板">缩略图</button>
+            <button type="button" class="tiny ghost" data-action="bind-folder" title="绑定本地图片文件夹自动按文件名匹配">绑定文件夹</button>
+            <button popovertarget="media-info" class="tiny ghost">详情</button>
+          </div>
+
+          <div class="strip" id="record-strip" aria-label="本提示词标注"></div>
+
+          <section class="mini-timeline strip-panel" id="strip-panel" aria-labelledby="strip-title" hidden>
+            <div class="timeline-heading">
+              <h2 id="strip-title">同组图片</h2>
+              <span class="muted tiny">按文件名编为 A / B / C · 点击缩略图查看，点击角标跳至标注</span>
+            </div>
+            <div id="image-strip"></div>
+          </section>
+        </section>
+
+        <div class="wb-split" id="wb-split" role="separator" aria-orientation="vertical" aria-label="调整编辑区宽度" title="左右拖动调节图片区与编辑区比例" tabindex="0"></div>
+
+        <aside class="inspector" id="inspector" aria-label="当前标注">
+          <header class="insp-head">
+            <h1 id="editor-title" tabindex="-1"></h1>
+            <span class="count" id="record-counter"></span>
+            <span class="top-spacer"></span>
+            <button class="tiny ghost flag-btn" data-action="toggle-flag" id="flag-btn" title="标记存疑并跳到下一条（Alt+F）">⚑ 存疑</button>
+            <button class="tiny ghost" data-action="inherit" title="复用上一条的问题标签">↩ 复用</button>
+            <span class="insp-nav">
+              <button class="icon" data-action="previous-record" aria-label="上一条标注" title="上一条 ([)">‹</button>
+              <button class="icon" data-action="next-record" aria-label="下一条标注" title="下一条 (])">›</button>
+            </span>
+            <button class="icon" popovertarget="record-menu" aria-label="更多操作" title="更多操作">⋯</button>
+          </header>
+          <div class="insp-sub"><span id="selection-status"></span></div>
+
+          <div class="insp-body" id="insp-body">
+            <div id="qc-panel-slot"></div>
+            <div id="row-images-bar"></div>
+            <div id="editor-content"></div>
+            <div class="tag-field" id="tag-field"></div>
+          </div>
+
+
+          <footer class="insp-foot" id="insp-foot">
+            <span class="record-save-state" role="status"><i aria-hidden="true"></i><span id="record-save-text">未保存</span></span>
+            <span class="top-spacer"></span>
+            <button class="tiny ghost" data-action="validate" id="validation-count">检查</button>
+            <button class="primary" data-action="save-next" id="save-next-btn" title="保存并进入下一待标任务（Ctrl+Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">保存并下一条 <kbd>↵</kbd></button>
+          </footer>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div class="popup footer-menu" id="record-menu" popover aria-label="条目操作">
+    <button data-action="rules">📖 查看标注规则 (R)</button>
+    <button data-action="index">📚 查看词条索引表</button>
+    <button data-action="source">📋 查看原表整行字段</button>
+    <hr>
+    <button data-action="complete" id="complete-group-btn">标记本提示词已完成</button>
+    <button data-action="copy-record">复制本条标注</button>
+    <button data-action="delete-record">删除本条标注</button>
+    <button data-action="save-record">仅保存本条 (Ctrl+S)</button>
+    <button data-action="new-custom-tag">新增自定义问题标签</button>
+    <button data-action="new-sheet-term">新增索引表词条</button>
+    <button data-action="save">保存本机草稿</button>
+    <button popovertarget="shortcut-guide">快捷键一览 (?)</button>
+  </div>
+
+  <div class="popup footer-menu" id="shortcut-guide" popover aria-label="文生图标注快捷键">
+    <h2>文生图快捷键</h2>
+    <dl class="shortcut-list">
+      <dt>直接打分（1–5分）</dt><dd><kbd>1</kbd> – <kbd>5</kbd></dd>
+      <dt>选择问题标签</dt><dd><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dd>
+      <dt>对比排序选图 / 撤回</dt><dd><kbd>A</kbd>–<kbd>Z</kbd> / <kbd>1</kbd>–<kbd>9</kbd> / <kbd>⌫</kbd></dd>
+      <dt>切换上一张 / 下一张图</dt><dd><kbd>←</kbd> / <kbd>→</kbd></dd>
+      <dt>切换单图 / 对比视图</dt><dd><kbd>V</kbd>（非排序下兼容 <kbd>C</kbd>）</dd>
+      <dt>上一条 / 下一条标注</dt><dd><kbd>[</kbd> / <kbd>]</kbd></dd>
+      <dt>专注极简模式</dt><dd><kbd>F</kbd></dd>
+      <dt>新建标注</dt><dd><kbd>N</kbd></dd>
+      <dt>撤销 / 重做</dt><dd><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></dd>
+      <dt>保留草稿并跳到下一待办</dt><dd><kbd>Alt</kbd>+<kbd>N</kbd></dd>
+      <dt>仅保存当前条目</dt><dd><kbd>Ctrl</kbd>+<kbd>S</kbd></dd>
+      <dt>保存并下一条</dt><dd><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dd>
+      <dt>框选画面缺陷</dt><dd>单图按住拖动</dd>
+      <dt>打开快捷键速查</dt><dd><kbd>?</kbd></dd>
+    </dl>
+  </div>
+
+  <aside id="media-info" class="popup media-info" popover aria-label="图片详情">
+    <div class="popup-heading"><h2>图片详情与绑定</h2><button class="tiny ghost" popovertarget="media-info" popovertargetaction="hide">关闭</button></div>
+    <div id="video-facts"></div>
+    <div class="media-bind-buttons">
+      <button type="button" class="primary" data-action="bind-folder">绑定图片文件夹</button>
+      <button type="button" data-action="bind-files">选择多张图片</button>
+    </div>
+    <div id="media-binding"></div>
+  </aside>
+
+  <div id="term-menu" class="popup term-menu" popover role="dialog" aria-label="提示词条管理">
+    <div class="popup-heading">
+      <h2>提示词条管理</h2>
+      <div class="popup-heading-actions">
+        <button class="tiny accent-outline" type="button" data-action="new-sheet-term" title="写入 Excel 词条索引表">＋ 写入索引表</button>
+        <button class="tiny ghost" type="button" data-action="close-terms">关闭</button>
+      </div>
+    </div>
+    <form id="term-form" class="term-form">
+      <input id="term-input" maxlength="120" autocomplete="off" placeholder="输入本机常用话术，回车添加">
+      <button class="primary" type="submit">添加</button>
+    </form>
+    <p class="muted tiny">点击词条插入到当前说明框；索引表词条修改后随导出同步回写。</p>
+    <div id="term-list" class="term-list"></div>
+  </div>
+
+  <div id="tag-system-menu" class="popup" popover role="dialog" aria-label="问题标签选择">
+    <div class="popup-heading">
+      <h2>选择问题标签</h2>
+      <div class="popup-heading-actions">
+        <button class="tiny accent-outline" type="button" data-action="new-custom-tag">＋ 自定义</button>
+        <button class="tiny ghost" type="button" data-action="close-tags">完成</button>
+      </div>
+    </div>
+    <div id="tag-system-content"></div><div id="custom-tag-list"></div>
+  </div>
+
+  <dialog id="custom-tag-dialog">
+    <form id="custom-tag-form">
+      <h2>新增自定义标签</h2>
+      <p class="muted tiny" id="custom-tag-mode"></p>
+      <label class="dialog-field"><span id="custom-tag-parent-label">上级标签</span><select id="custom-tag-parent"></select></label>
+      <label class="dialog-field" id="custom-tag-new-wrap" hidden>新维度名称<input id="custom-tag-new-dimension" maxlength="30" placeholder="例如：构图质量"></label>
+      <label class="dialog-field">标签名称<input id="custom-tag-name" maxlength="60" required placeholder="例如：手指畸形 / 透视错误"></label>
+      <label class="custom-tag-apply"><input type="checkbox" id="custom-tag-apply" checked>添加后勾选到当前标注</label>
+      <p id="custom-tag-error" class="field-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" data-action="close-custom-tag">取消</button><button class="primary" type="submit">保存标签</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="term-dialog">
+    <form id="term-edit-form">
+      <h2 id="term-dialog-title">编辑索引表词条</h2>
+      <p class="muted tiny">保存后同步更新本工作簿的“词条索引”表，导出 Excel 时一并写回。</p>
+      <label class="dialog-field">词条名称 / 检索词<input id="term-name" required maxlength="120" placeholder="例如：手部结构"></label>
+      <label class="dialog-field">预设标准说法<textarea id="term-content" required placeholder="例如：手部指节数量异常，存在局部融合与结构扭曲"></textarea></label>
+      <div class="dialog-actions"><button type="button" data-action="close-term-dialog">取消</button><button class="primary" type="submit">保存词条</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <h2 id="guide-title">文生图标注高效提示</h2>
+    <p class="guide-sub">键盘快速打分与框选结合，保持视线聚焦画面。</p>
+    <div class="guide-list">
+      <div class="guide-row"><b>数字键打分</b><span>按 <kbd>1</kbd>–<kbd>5</kbd> 直接完成一致性或美观度评分。</span></div>
+      <div class="guide-row"><b>框选缺陷</b><span>质量评估下在单图按住拖动框选瑕疵，点击编号直接引用。</span></div>
+      <div class="guide-row"><b>对比排序</b><span>按 <kbd>C</kbd> 切对比视图，依次点击图片自动生成排序结果。</span></div>
+      <div class="guide-row"><b>连续推进</b><span>按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 保存并自动跳到下一条。</span></div>
+    </div>
+    <div class="dialog-actions guide-actions">
+      <button data-action="guide-today">今日不再提示</button>
+      <button class="primary" data-action="close-guide">开始标注</button>
+    </div>
+  </dialog>
+
+  <dialog id="new-annotation-dialog">
+    <h2>新增文生图标注</h2>
+    <p class="muted tiny">导出时在原表末尾追加一行，自动沿用当前提示词与模型信息。</p>
+    <label class="dialog-field">标注类型
+      <select id="new-annotation-type">
+        <option>图文一致性评分</option>
+        <option>画面质量评估</option>
+        <option>图像反推提示词</option>
+        <option>多图对比排序</option>
+      </select>
+    </label>
+    <label class="dialog-field" id="new-image-field">标注图片<select id="new-annotation-image"></select></label>
+    <p class="muted tiny" id="new-annotation-note">多图对比排序默认包含当前提示词的全部图片。</p>
+    <p id="new-annotation-error" class="field-error" role="alert"></p>
+    <div class="dialog-actions"><button data-action="cancel-new">取消</button><button class="primary" data-action="confirm-new">创建并填写</button></div>
+  </dialog>
+
+  <aside class="drawer" id="drawer" hidden></aside>
+  <input id="image-folder" type="file" webkitdirectory multiple hidden>
+  <input id="image-files" type="file" accept="image/*" multiple hidden>
+  <input id="media-import-files" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.avif,.ico,.apng" multiple hidden>
+  <input id="excel-file" type="file" accept=".xlsx,.jsonl,.json,.csv" hidden>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

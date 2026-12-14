@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剪迹 · 视频标注工作台</title>
+  <link rel="icon" href="prototype/mark.png">
+  <link rel="stylesheet" href="prototype/style.css?v=jj27">
+  <link rel="stylesheet" href="prototype/excel_style.css?v=jj28">
+  <link rel="stylesheet" href="prototype/workbench.css?v=flow1212">
+  <link rel="stylesheet" href="prototype/qc_style.css?v=jj36">
+  <link rel="stylesheet" href="prototype/theme.css?v=jj27">
+  <link rel="stylesheet" href="prototype/efficiency.css?v=jj28">
+  <style>
+    /* 关键布局保障：避免任何外部缓存导致画面高度塌陷 */
+    .wb-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 10px var(--inspector-width, 384px);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+      gap: 4px;
+      padding: 10px 14px 12px;
+      height: 100%;
+      min-height: 0;
+    }
+    .wb-body > .wb-stage { min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+    .wb-stage > .video-stage { flex: 1 1 auto; min-height: 180px; position: relative; }
+    .video-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .wb-stage > .mini-timeline { flex: 0 0 auto; height: auto; max-height: min(210px, 29vh); }
+    body.focus-mode .topbar, body.focus-mode .wb-head { display: none; }
+    body.focus-mode #work-view { height: 100dvh; }
+    body.focus-mode .wb-body { grid-template-columns: minmax(0, 1fr); }
+    body.focus-mode .inspector, body.focus-mode .wb-split, body.focus-mode .strip { display: none; }
+    body.fill-mode .video-stage video { object-fit: cover; }
+  </style>
+  <script defer src="prototype/vendor/sha256.js"></script>
+  <script defer src="prototype/vendor/fflate-0.8.2.js"></script>
+  <script defer src="prototype/launchpad_handoff.js?v=jj31"></script>
+  <script defer src="prototype/xlsx_tools.js?v=jj27"></script>
+  <script defer src="prototype/io_formats.js?v=jj31"></script>
+  <script defer src="prototype/issues.js?v=jj27"></script>
+  <script defer src="prototype/tags.js?v=jj30"></script>
+  <script defer src="prototype/export_board.js?v=jj27"></script>
+  <script defer src="prototype/live.js?v=jj27"></script>
+  <script defer src="prototype/qc_config.js?v=jj27"></script>
+  <script defer src="samples/portfolio_cases/cases.js?v=9"></script>
+  <script defer src="prototype/task_flow.js?v=flow1212"></script>
+  <script defer src="prototype/qc.js?v=flow1212"></script>
+  <script defer src="prototype/video_frames.js?v=jj28"></script>
+  <script defer src="prototype/writing_guide.js?v=flow1212"></script>
+  <script defer src="prototype/excel_app.js?v=flow1212"></script>
+  <script defer src="prototype/theme.js?v=jj27"></script>
+  <script defer src="prototype/layout.js?v=jj27"></script>
+  <script defer src="prototype/panels.js?v=jj27"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand" title="返回剪迹启动台"><span class="brand-icon" aria-hidden="true"></span>剪迹</a>
+    <button type="button" class="app-switcher-btn" popovertarget="app-switcher" aria-label="切换工作台模块">视频标注</button>
+
+    <nav class="workflow-nav" aria-label="工作流程">
+      <button data-action="import">导入</button>
+      <button data-action="list" id="list-nav" aria-current="page" disabled>清单</button>
+      <button data-action="work" id="work-nav" disabled>标注</button>
+      <button data-action="preview" id="export-nav" disabled>导出</button>
+    </nav>
+
+    <span id="draft-status" role="status">尚未导入</span>
+    <span id="build-tag" title="当前版本">v2.3</span>
+  </header>
+
+  <div class="popup app-switcher-menu" id="app-switcher" popover aria-label="模块切换菜单">
+    <a href="index.html"><span>⌂ 启动台首页</span><small>入口</small></a>
+    <hr>
+    <a href="视频标注工作台.html" aria-current="page"><span>▶ 视频标注</span><small>当前</small></a>
+    <a id="switch-workbench" href="文生图工作台.html"><span>▧ 文生图标注</span><small>切换</small></a>
+    <a href="文本标注工作台.html"><span>✎ 文本对话标注</span><small>切换</small></a>
+    <hr>
+    <a id="qc-entry-link" href="质检.html"><span>✓ 抽检与实时质检</span></a>
+    <a href="产出看板与模板中心.html"><span>📊 产出看板与模板</span></a>
+    <a href="开始使用.html"><span>📖 使用指南</span></a>
+  </div>
+
+  <main id="import-view" class="page-container" hidden></main>
+  <main id="mapping-view" class="page-container" hidden></main>
+  <main id="list-view" class="page-container" hidden></main>
+  <main id="preview-view" class="page-container" hidden></main>
+
+  <main id="work-view" hidden>
+    <div class="wb" id="wb">
+      <header class="wb-head">
+        <button class="ghost tiny" data-action="list" id="back-list-btn">← 清单</button>
+        <select id="video-switch" class="video-switch" aria-label="切换视频"></select>
+        <button class="icon" data-action="prev-video" id="prev-video" aria-label="上一个视频">‹</button>
+        <button class="icon" data-action="next-video" id="next-video" aria-label="下一个视频">›</button>
+        <span id="task-heading" class="muted tiny"></span>
+        <span class="chip" id="video-id-chip"></span>
+        <span class="chip mono" id="video-duration-chip"></span>
+        <span class="chip" id="media-source-chip"></span>
+        <span class="top-spacer"></span>
+        <span class="wb-progress"><span id="wb-progress-text" class="tiny muted"></span><i><b id="wb-progress-bar"></b></i></span>
+        <button class="tiny rule-btn" data-action="rules" id="rules-button" title="查看本项目标注规则与本条要求（快捷键 R）">📖 标注规则</button>
+        <button class="tiny ghost" popovertarget="shortcut-guide" id="guide-button" title="查看快捷键（? 键）">快捷键</button>
+        <a class="button tiny ghost" href="自动化工作流.html#caption" target="_blank" rel="noopener" title="在剪迹的自动化工作流页打开">AI 自动化 ↗</a>
+        <button class="tiny accent-outline" data-action="preview" id="wb-preview-btn">导出</button>
+      </header>
+
+      <div class="wb-body" id="wb-body">
+        <section class="wb-stage" aria-label="视频与时间轴">
+          <div class="video-stage">
+            <video id="video" preload="auto" playsinline></video>
+            <div id="media-warning" hidden></div>
+            <div class="stage-badge" id="stage-badge"></div>
+            <strong id="media-name" hidden></strong>
+          </div>
+
+          <div class="frame-strip" id="frame-strip" aria-label="关键帧缩略图"></div>
+          <div class="video-resize" id="video-resize" role="separator" aria-orientation="horizontal" aria-label="调整视频高度" tabindex="0" title="拖动调整视频高度，双击恢复自适应"></div>
+
+          <div class="player-bar">
+            <button data-action="play" id="play-button" aria-label="播放" aria-keyshortcuts="Space K">▶</button>
+            <button data-action="back" aria-label="后退一秒" aria-keyshortcuts="J" class="tiny ghost">−1s</button>
+            <button data-action="forward" aria-label="前进一秒" aria-keyshortcuts="L" class="tiny ghost">+1s</button>
+            <button data-action="prev-frame" aria-label="上一帧" title="上一帧 (,)" class="tiny ghost">‹帧</button>
+            <button data-action="next-frame" aria-label="下一帧" title="下一帧 (.)" class="tiny ghost">帧›</button>
+            <span class="mono time" id="play-time">00:00.00 / 00:00.00</span>
+            <input type="range" id="scrubber" min="0" max="33000" value="0" aria-label="视频播放位置">
+            <button data-action="loop" id="loop-button" disabled class="tiny ghost">循环</button>
+            <select id="speed" aria-label="播放倍速" class="tiny"><option value="0.5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+            <button data-action="frame-strip" id="frame-button" class="tiny ghost" aria-pressed="false" title="展开关键帧缩略图">关键帧</button>
+            <button data-action="toggle-fill" id="fill-button" class="tiny ghost" aria-pressed="false" title="切换画面填满或完整显示">填充</button>
+            <button popovertarget="media-info" class="tiny ghost" title="视频详情与素材绑定">素材</button>
+          </div>
+
+          <div class="strip" id="record-strip" aria-label="本视频标注"></div>
+
+          <section class="mini-timeline" aria-labelledby="timeline-title">
+            <div class="timeline-heading">
+              <h2 id="timeline-title">时间轴</h2>
+              <div id="timeline-zoom" class="timeline-zoom">
+                <button type="button" data-action="zoom-out" aria-label="缩小时间轴">−</button>
+                <span id="zoom-label" class="mono">100%</span>
+                <button type="button" data-action="zoom-in" aria-label="放大时间轴">＋</button>
+              </div>
+              <span class="top-spacer"></span>
+              <span class="hint mono tiny muted" id="track-hint"></span>
+              <div class="track-actions">
+                <button data-action="add-track" class="tiny ghost">＋轨道</button>
+                <button data-action="delete-track-menu" class="tiny ghost" aria-haspopup="dialog">删轨道</button>
+              </div>
+            </div>
+            <div id="timeline"></div>
+          </section>
+        </section>
+
+        <div class="wb-split" id="wb-split" role="separator" aria-orientation="vertical" aria-label="调整编辑区宽度" title="左右拖动调节画面与编辑区比例" tabindex="0"></div>
+
+        <aside class="inspector" id="inspector" aria-label="当前标注">
+          <header class="insp-head">
+            <h1 id="editor-title" tabindex="-1"></h1>
+            <span class="count" id="record-counter"></span>
+            <span class="top-spacer"></span>
+            <button class="tiny ghost flag-btn" data-action="toggle-flag" id="flag-btn" title="标记存疑并跳到下一条（Alt+F）">⚑ 存疑</button>
+            <button class="tiny ghost" data-action="inherit" title="复用上一条的问题标签、来源、分类或可回答性">↩ 复用</button>
+            <span class="insp-nav">
+              <button class="icon" data-action="previous-record" aria-label="上一条标注" title="上一条 ([)">‹</button>
+              <button class="icon" data-action="next-record" aria-label="下一条标注" title="下一条 (])">›</button>
+            </span>
+            <button class="icon" popovertarget="record-menu" aria-label="更多条目操作" title="更多操作">⋯</button>
+          </header>
+          <div class="insp-sub"><span id="selection-status"></span></div>
+
+          <div class="insp-body" id="insp-body">
+            <div id="qc-panel-slot"></div>
+            <div id="timing-tools" class="timing-block"></div>
+            <div id="editor-content"></div>
+            <div class="tag-field" id="tag-field"></div>
+          </div>
+
+
+          <footer class="insp-foot" id="insp-foot">
+            <span class="record-save-state" role="status"><i aria-hidden="true"></i><span id="record-save-text">未保存</span></span>
+            <span class="top-spacer"></span>
+            <button class="tiny ghost" data-action="validate" id="validation-count">检查</button>
+            <button class="primary" data-action="save-next" id="save-next-btn" title="保存并进入下一待标任务（Ctrl+Enter）" aria-keyshortcuts="Control+Enter Meta+Enter">保存并下一条 <kbd>↵</kbd></button>
+          </footer>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div class="popup footer-menu" id="record-menu" popover aria-label="条目操作">
+    <button data-action="rules">📖 查看标注规则 (R)</button>
+    <button data-action="index">📚 查看词条索引表</button>
+    <button data-action="source">📋 查看原表整行字段</button>
+    <hr>
+    <button data-action="copy-record">复制本条标注</button>
+    <button data-action="delete-record">删除本条标注</button>
+    <button data-action="save-record">仅保存本条 (Ctrl+S)</button>
+    <button data-action="complete" id="complete-group-btn">标记当前视频已完成</button>
+    <button data-action="new-custom-tag">新增自定义问题标签</button>
+    <button data-action="new-sheet-term">新增索引表词条</button>
+    <button data-action="save">保存本机草稿</button>
+    <button popovertarget="shortcut-guide">快捷键一览 (?)</button>
+  </div>
+
+  <div class="popup footer-menu" id="shortcut-guide" popover aria-label="标注快捷键">
+    <h2>视频标注快捷键</h2>
+    <dl class="shortcut-list">
+      <dt>输入框内：播放 / 暂停</dt><dd><kbd>Ctrl</kbd>+<kbd>Space</kbd></dd>
+      <dt>输入框内：退 / 进 1 秒</dt><dd><kbd>Alt</kbd>+<kbd>J</kbd> / <kbd>L</kbd></dd>
+      <dt>输入框内：打起止点</dt><dd><kbd>Alt</kbd>+<kbd>I</kbd> / <kbd>O</kbd></dd>
+      <dt>输入框内：循环本片段</dt><dd><kbd>Alt</kbd>+<kbd>P</kbd></dd>
+      <dt>播放 / 暂停（非输入态）</dt><dd><kbd>Space</kbd> / <kbd>K</kbd></dd>
+      <dt>设起点(不中断) / 终点</dt><dd><kbd>I</kbd> / <kbd>O</kbd></dd>
+      <dt>逐帧步进</dt><dd><kbd>,</kbd> / <kbd>.</kbd></dd>
+      <dt>选择可回答性</dt><dd><kbd>1</kbd>–<kbd>4</kbd></dd>
+      <dt>选择问题标签</dt><dd><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>9</kbd></dd>
+      <dt>选择信息来源</dt><dd><kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>3</kbd></dd>
+      <dt>上一条 / 下一条</dt><dd><kbd>[</kbd> / <kbd>]</kbd></dd>
+      <dt>专注极简模式</dt><dd><kbd>F</kbd></dd>
+      <dt>保留草稿并跳到下一待办</dt><dd><kbd>Alt</kbd>+<kbd>N</kbd></dd>
+      <dt>仅保存当前条目</dt><dd><kbd>Ctrl</kbd>+<kbd>S</kbd></dd>
+      <dt>保存并下一条</dt><dd><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dd>
+    </dl>
+  </div>
+
+  <aside id="media-info" class="popup media-info" popover aria-label="视频详情">
+    <div class="popup-heading"><h2>视频详情与本地绑定</h2><button class="tiny ghost" popovertarget="media-info" popovertargetaction="hide">关闭</button></div>
+    <div id="video-facts"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" class="primary" style="flex:1" data-action="bind-video-folder">绑定视频文件夹（批量匹配）</button>
+      <button type="button" data-action="bind-media">选单个视频</button>
+    </div>
+    <div id="media-binding"></div>
+  </aside>
+
+  <dialog id="flag-dialog">
+    <form>
+      <h2>存疑并继续</h2>
+      <label class="dialog-field">存疑原因（选填）<textarea name="reason" rows="2" maxlength="300"></textarea></label>
+      <div class="dialog-actions"><button type="button" data-action="cancel-flag">取消</button><button type="submit" class="primary">存疑并继续</button></div>
+    </form>
+  </dialog>
+
+  <div id="term-menu" class="popup term-menu" popover role="dialog" aria-label="提示词条管理">
+    <div class="popup-heading">
+      <h2>提示词条管理</h2>
+      <div class="popup-heading-actions">
+        <button class="tiny accent-outline" type="button" data-action="new-sheet-term" title="写入 Excel 词条索引表">＋ 写入索引表</button>
+        <button class="tiny ghost" type="button" data-action="close-terms">关闭</button>
+      </div>
+    </div>
+    <form id="term-form" class="term-form">
+      <input id="term-input" maxlength="120" autocomplete="off" placeholder="输入本机常用话术，回车添加">
+      <button class="primary" type="submit">添加</button>
+    </form>
+    <p class="muted tiny">点击词条插入到当前输入框；索引表词条修改后随导出同步回写。</p>
+    <div id="term-list" class="term-list"></div>
+  </div>
+
+  <div id="tag-system-menu" class="popup" popover role="dialog" aria-label="问题标签选择">
+    <div class="popup-heading">
+      <h2>选择问题标签</h2>
+      <div class="popup-heading-actions">
+        <button class="tiny accent-outline" type="button" data-action="new-custom-tag">＋ 自定义</button>
+        <button class="tiny ghost" type="button" data-action="close-tags">完成</button>
+      </div>
+    </div>
+    <div id="tag-system-content"></div><div id="custom-tag-list"></div>
+  </div>
+
+  <div id="add-track-menu" class="popup track-menu" popover role="dialog" aria-label="添加轨道">
+    <form id="add-track-form"><label for="new-track-name">轨道名称</label><input id="new-track-name" required maxlength="80" autocomplete="off">
+      <div class="dialog-actions"><button type="button" data-action="cancel-add-track">取消</button><button class="primary" type="submit">确认添加</button></div>
+    </form>
+  </div>
+  <div id="delete-track-menu" class="popup track-menu" popover role="dialog" aria-label="删除轨道">
+    <label for="delete-track-select">选择要删除的轨道</label><select id="delete-track-select"></select><p id="delete-track-note"></p>
+    <div class="dialog-actions"><button data-action="cancel-delete-track">取消</button><button id="confirm-delete-track" data-action="confirm-delete-track">确认删除</button></div>
+  </div>
+
+  <dialog id="custom-tag-dialog">
+    <form id="custom-tag-form">
+      <h2>新增自定义标签</h2>
+      <p class="muted tiny" id="custom-tag-mode"></p>
+      <label class="dialog-field"><span id="custom-tag-parent-label">上级标签</span><select id="custom-tag-parent"></select></label>
+      <label class="dialog-field" id="custom-tag-new-wrap" hidden>新维度名称<input id="custom-tag-new-dimension" maxlength="30" placeholder="例如：时效性"></label>
+      <label class="dialog-field">标签名称<input id="custom-tag-name" maxlength="60" required placeholder="例如：画面模糊 / 雪地"></label>
+      <label class="custom-tag-apply"><input type="checkbox" id="custom-tag-apply" checked>添加后勾选到当前标注</label>
+      <p id="custom-tag-error" class="field-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" data-action="close-custom-tag">取消</button><button class="primary" type="submit">保存标签</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="term-dialog">
+    <form id="term-edit-form">
+      <h2 id="term-dialog-title">编辑索引表词条</h2>
+      <p class="muted tiny">保存后同步更新本工作簿的“词条索引”表，导出 Excel 时一并写回。</p>
+      <label class="dialog-field">词条名称 / 检索词<input id="term-name" required maxlength="120" placeholder="例如：草地"></label>
+      <label class="dialog-field">预设标准说法<textarea id="term-content" required placeholder="例如：画面主体位于开阔的绿色草地上"></textarea></label>
+      <div class="dialog-actions"><button type="button" data-action="close-term-dialog">取消</button><button class="primary" type="submit">保存词条</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <h2 id="guide-title">视频标注高效提示</h2>
+    <p class="guide-sub">纯键盘配合简约面板，减少视线来回切换。</p>
+    <div class="guide-list">
+      <div class="guide-row"><b>切点快捷键</b><span>播放中按 <kbd>I</kbd> 设起点、<kbd>O</kbd> 设终点，<kbd>Space</kbd> 暂停。</span></div>
+      <div class="guide-row"><b>连续推进</b><span>填完按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 自动保存并跳到下一条（跨视频自动推进）。</span></div>
+      <div class="guide-row"><b>专注模式</b><span>按 <kbd>F</kbd> 键收起次要工具条，仅保留画面与核心输入项。</span></div>
+      <div class="guide-row"><b>比例调节</b><span>拖动中间竖线调左右宽度，拖动画面下沿调视频高度。</span></div>
+    </div>
+    <div class="dialog-actions guide-actions">
+      <button data-action="guide-today">今日不再提示</button>
+      <button class="primary" data-action="close-guide">开始标注</button>
+    </div>
+  </dialog>
+
+  <dialog id="new-annotation-dialog">
+    <h2>新增标注</h2>
+    <label class="dialog-field">标注类型<select id="new-annotation-type"><option>视频描述</option><option>视频问答</option><option>事件时间段</option></select></label>
+    <label class="dialog-field" id="description-scope-field">描述范围<select id="new-description-scope"><option>分段</option><option>整段</option></select></label>
+    <p class="muted">分段从当前播放位置开始。保存后导出时追加在原表末尾。</p>
+    <p id="new-annotation-error" class="field-error" role="alert"></p>
+    <div class="dialog-actions"><button data-action="cancel-new">取消</button><button class="primary" data-action="confirm-new">创建并填写</button></div>
+  </dialog>
+
+  <aside class="drawer" id="drawer" hidden></aside>
+  <input id="video-folder" type="file" webkitdirectory multiple hidden>
+  <input id="local-video" type="file" accept="video/*" hidden>
+  <input id="media-import-files" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.ogv,.ogg,.mkv,.avi" multiple hidden>
+  <input id="excel-file" type="file" accept=".xlsx,.srt,.vtt,.json,.jsonl,.csv" hidden>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

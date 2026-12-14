@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <script>
+    // 兼容旧版直接指向 index.html 的视频质检或锚点链接
+    (() => {
+      const s = location.search, h = location.hash;
+      const legacyHashes = ['#mapping', '#tasks', '#description', '#qa', '#event', '#rules', '#index', '#preview'];
+      if (new URLSearchParams(s).has('mode') || legacyHashes.includes(h)) {
+        location.replace('视频标注工作台.html' + s + h);
+      }
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>剪迹 · 标注与质检工作台</title>
+  <link rel="icon" href="prototype/mark.png">
+  <link rel="stylesheet" href="prototype/style.css?v=jj25">
+  <link rel="stylesheet" href="prototype/theme.css?v=jj25">
+  <script defer src="prototype/vendor/fflate-0.8.2.js"></script>
+  <script defer src="prototype/xlsx_tools.js?v=jj26"></script>
+  <script defer src="prototype/io_formats.js?v=jj31"></script>
+  <script defer src="prototype/theme.js?v=jj25"></script>
+  <script defer src="prototype/live.js?v=jj25"></script>
+  <script defer src="prototype/launchpad_handoff.js?v=jj31"></script>
+  <style>
+    .hub {
+      width: min(100%, 1040px);
+      margin-inline: auto;
+      padding: clamp(28px, 5vh, 56px) clamp(16px, 3vw, 32px) 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* 顶部标题与拖拽快投区 */
+    .hub-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .hub-intro {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6px 2px;
+    }
+    .hub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: max-content;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font: 500 11px var(--mono);
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-xs);
+    }
+    .hub-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+    .hub-intro h1 {
+      font-size: clamp(26px, 3.2vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+    .hub-intro p {
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.75;
+      max-width: 40em;
+    }
+
+    /* 智能拖拽快投框 */
+    .drop-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      padding: 22px 20px;
+      background: var(--surface);
+      border: 1.5px dashed var(--line-strong);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .drop-card:hover, .drop-card.drag-over {
+      border-color: var(--accent);
+      border-style: solid;
+      background: var(--accent-soft);
+      box-shadow: var(--shadow-sm);
+    }
+    .drop-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--raised);
+      color: var(--accent);
+      font: 600 16px var(--mono);
+    }
+    .drop-card strong { font-size: 13.5px; color: var(--ink); }
+    .drop-card span { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .drop-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+    /* 本机草稿续标横条 */
+    .resume-strip {
+      display: grid;
+      gap: 8px;
+    }
+    .resume-strip:empty { display: none; }
+    .resume-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--accent-line);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: var(--shadow-xs);
+    }
+    .resume-tag {
+      flex: none;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .resume-info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .resume-info strong { font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .resume-info span { font-size: 12px; color: var(--muted); }
+
+    /* 四大模块主网格 */
+    .sec-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: -12px;
+    }
+    .sec-label h2 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+    .sec-label span { font-size: 12px; color: var(--faint); }
+
+    .ws-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .ws-card {
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .ws-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-1px);
+    }
+    .ws-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .ws-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 14px;
+      font-style: normal;
+      font-weight: 700;
+      flex: none;
+    }
+    .ws-head h3 { font-size: 16px; font-weight: 650; }
+    .ws-desc {
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+    .ws-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 18px;
+      flex: 1;
+      align-content: flex-start;
+    }
+    .ws-tags span {
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 5px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .ws-foot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .ws-foot .primary { flex: 1; min-height: 34px; }
+
+    /* 质检与协作通栏卡片 */
+    .qc-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px 22px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow-xs);
+      flex-wrap: wrap;
+    }
+    .qc-banner-main { display: flex; align-items: flex-start; gap: 14px; max-width: 640px; }
+    .qc-banner-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-line);
+      color: var(--warning);
+      font-style: normal;
+      font-weight: 700;
+      flex: none;
+      margin-top: 2px;
+    }
+    .qc-banner h3 {
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .qc-banner p { font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--success-soft);
+      border: 1px solid var(--success-line);
+      color: var(--success);
+    }
+    .live-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+    .qc-banner-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* 底部极简流程与快捷键条 */
+    .hub-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .flow-steps {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .flow-steps span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-2);
+    }
+    .flow-steps b {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--raised);
+      color: var(--muted);
+      display: inline-grid;
+      place-items: center;
+      font: 600 10.5px var(--mono);
+    }
+    .flow-steps em { font-style: normal; color: var(--faint); }
+    .hub-links { display: flex; align-items: center; gap: 14px; }
+
+    /* 路由选择确认弹窗（当表头无法唯一确定或用户想自选时） */
+    .route-options { display: grid; gap: 8px; margin-top: 12px; }
+    .route-options button {
+      justify-content: space-between;
+      padding: 10px 14px;
+      min-height: 40px;
+      text-align: left;
+    }
+
+    @media (max-width: 880px) {
+      .hub-hero, .ws-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand"><span class="brand-icon" aria-hidden="true"></span>剪迹</a>
+    <span class="topbar-sep" aria-hidden="true"></span>
+    <span class="muted tiny">本地标注与质检工作台</span>
+    <span class="top-spacer"></span>
+    <a class="button ghost tiny" href="产出看板与模板中心.html">📊 产出看板与模板</a>
+    <a class="button ghost tiny" id="portfolio-projects" href="../index.html#projects">项目与经历</a>
+    <a class="button tiny ghost" href="samples/portfolio_cases/guide.html">标注成果</a>
+    <button type="button" class="ghost tiny" id="open-shortcuts">快捷键 <kbd>?</kbd></button>
+    <a class="button ghost tiny" href="开始使用.html">使用指南</a>
+    <span id="build-tag">v2.4</span>
+  </header>
+
+  <main class="hub">
+    <section class="hub-hero">
+      <div class="hub-intro">
+        <span class="hub-badge"><i aria-hidden="true"></i>LOCAL-FIRST · 多格式智能识别与回写</span>
+        <h1>选择工作台，即刻进入标注</h1>
+        <p>全程在本地浏览器运行，跨模块切换自动保持标注进度。支持各题型专属格式（<code>.xlsx</code> / <code>.srt</code> / <code>.jsonl</code> / <code>.json</code> / <code>.csv</code>）直接导入与训练语料导出。</p>
+      </div>
+
+      <div class="drop-card" id="quick-drop" tabindex="0" role="button" aria-label="拖入或选择素材或任务文件">
+        <div class="drop-icon" aria-hidden="true">⊞</div>
+        <strong>拖入视频、图片或任务表直接开标</strong>
+        <span>同类素材可一次导入多份，系统自动生成标注任务</span>
+        <div class="drop-actions">
+          <button type="button" class="primary tiny" id="quick-pick-btn">选择素材或任务表</button>
+          <a class="button tiny ghost" href="产出看板与模板中心.html#templates" onclick="event.stopPropagation()">下载标准模板</a>
+        </div>
+        <input type="file" id="quick-excel-input" accept=".xlsx,.srt,.vtt,.jsonl,.json,.csv,video/*,image/*,.mkv,.avi,.ogv,.ogg,.avif,.apng" multiple hidden>
+      </div>
+    </section>
+
+    <section class="resume-strip" id="resume-strip" aria-label="本机未导出草稿"></section>
+
+    <div class="sec-label">
+      <h2>标注模块</h2>
+      <span>统一左素材舞台 + 右侧检查器 · Ctrl+Enter 连续保存推进</span>
+    </div>
+
+    <section class="ws-grid" aria-label="标注工作台列表">
+      <article class="ws-card">
+        <div class="ws-head">
+          <i class="ws-icon" aria-hidden="true">▶</i>
+          <h3>视频标注</h3>
+        </div>
+        <p class="ws-desc">支持单视频多条标注、关键帧缩略图速跳、多轨道时间轴缩放与磁吸切点。</p>
+        <div class="ws-tags">
+          <span>整段/分段描述</span>
+          <span>视频问答</span>
+          <span>事件时间段</span>
+          <span>I / O 设起止点</span>
+        </div>
+        <div class="ws-foot">
+          <a class="button primary" href="视频标注工作台.html">进入视频标注</a>
+          <a class="button tiny ghost" href="视频标注工作台.html#tasks" title="加载内置视频标注示例">示例</a>
+        </div>
+      </article>
+
+      <article class="ws-card">
+        <div class="ws-head">
+          <i class="ws-icon" aria-hidden="true">▧</i>
+          <h3>文生图标注</h3>
+        </div>
+        <p class="ws-desc">按提示词自动归组并编号 A/B/C，支持单图缩放框选缺陷与多图并排点击排序。</p>
+        <div class="ws-tags">
+          <span>图文一致性 1–5</span>
+          <span>缺陷框选</span>
+          <span>图像反推</span>
+          <span>多图对比排序</span>
+        </div>
+        <div class="ws-foot">
+          <a class="button primary" href="文生图工作台.html">进入文生图标注</a>
+          <a class="button tiny ghost" href="文生图工作台.html#tasks" title="加载内置文生图标注示例">示例</a>
+        </div>
+      </article>
+
+      <article class="ws-card">
+        <div class="ws-head">
+          <i class="ws-icon" aria-hidden="true">✎</i>
+          <h3>文本对话标注</h3>
+        </div>
+        <p class="ws-desc">支持同一工作簿内的单轮与多轮对话审核，划词一键引用原文，改写实时对比差异。</p>
+        <div class="ws-tags">
+          <span>单轮/多轮对话</span>
+          <span>划词引用</span>
+          <span>错误类型树</span>
+          <span>改写对比</span>
+        </div>
+        <div class="ws-foot">
+          <a class="button primary" href="文本标注工作台.html">进入文本标注</a>
+          <a class="button tiny ghost" href="文本标注工作台.html?demo=1" title="加载内置对话标注示例">示例</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="qc-banner" aria-label="视频自动化工作流">
+      <div class="qc-banner-main">
+        <i class="qc-banner-icon" aria-hidden="true">AI</i>
+        <div>
+          <h3>视频自动化工作流</h3>
+          <p>用 Dify 生成 Caption 初稿并质检，或进行视频五维评测和问题归因。</p>
+        </div>
+      </div>
+      <div class="qc-banner-actions">
+        <a class="button primary" href="自动化工作流.html#caption">Caption 初标与质检</a>
+        <a class="button" href="自动化工作流.html#evaluation">视频评测与优化</a>
+      </div>
+    </section>
+    <section class="qc-banner" aria-label="抽检与实时质检">
+      <div class="qc-banner-main">
+        <i class="qc-banner-icon" aria-hidden="true">✓</i>
+        <div>
+          <h3>
+            抽检与实时质检工作台
+            <span class="live-pill" id="live-count-pill" hidden><i aria-hidden="true"></i><span id="live-count-text"></span></span>
+          </h3>
+          <p>支持导入结果按比例/分层抽样，或实时跟随在线标注员同步审阅；可直接修正字段、驳回返工并自动追加「质检记录 / 质检汇总」工作表。</p>
+        </div>
+      </div>
+      <div class="qc-banner-actions">
+        <a class="button" href="质检.html">进入质检工作台 →</a>
+      </div>
+    </section>
+
+    <footer class="hub-footer">
+      <div class="flow-steps" aria-label="标准作业四步">
+        <span><b>1</b>导入 .xlsx</span><em>→</em>
+        <span><b>2</b>核对映射</span><em>→</em>
+        <span><b>3</b>快捷键标注</span><em>→</em>
+        <span><b>4</b>预览回写导出</span>
+      </div>
+      <div class="hub-links">
+        <a href="开始使用.html">完整文档与 Excel 约定</a>
+        <a href="使用说明.txt" target="_blank" rel="noopener">离线说明</a>
+      </div>
+    </footer>
+  </main>
+
+  <dialog id="shortcut-dialog" aria-labelledby="sc-title">
+    <div class="popup-heading">
+      <h2 id="sc-title">高频效率快捷键</h2>
+      <button type="button" class="tiny ghost" id="close-shortcuts">关闭</button>
+    </div>
+    <p class="muted tiny">所有工作台均支持键盘流操作，尽量减少鼠标往返。</p>
+    <dl class="shortcut-list" style="margin-top:12px">
+      <dt>保存并自动跳下一条</dt><dd><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dd>
+      <dt>保留草稿，跳到下一待标或待审</dt><dd><kbd>Alt</kbd> + <kbd>N</kbd></dd>
+      <dt>保存本条，质检时仅存草稿</dt><dd><kbd>Ctrl</kbd> + <kbd>S</kbd></dd>
+      <dt>撤销 / 重做修改</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></dd>
+      <dt>任务清单上下选行 / 打开</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> / <kbd>Enter</kbd></dd>
+      <dt>切换专注极简视图</dt><dd><kbd>F</kbd></dd>
+      <dt>视频：播放暂停 / 设起止点</dt><dd><kbd>Space</kbd> / <kbd>I</kbd> <kbd>O</kbd></dd>
+      <dt>文生图：直接打分 / 单图对比</dt><dd><kbd>1</kbd>–<kbd>5</kbd> / <kbd>C</kbd></dd>
+      <dt>文本：数字键选结论 / 切轮次</dt><dd><kbd>1</kbd>–<kbd>3</kbd> / <kbd>Alt</kbd>+<kbd>←</kbd><kbd>→</kbd></dd>
+    </dl>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script>
+    (() => {
+      const $ = (s) => document.querySelector(s);
+      const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function toast(msg) {
+        const el = $('#toast');
+        el.textContent = msg;
+        el.hidden = false;
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.hidden = true; }, 4000);
+      }
+
+      // 1. 检查本机保存的未完成标注草稿，方便标注员一键回到对应模块
+      const DRAFTS = [
+        { key: 'framewords-excel-draft-v2', label: '视频标注草稿', href: '视频标注工作台.html' },
+        { key: 'framewords-t2i-draft-v1', label: '文生图标注草稿', href: '文生图工作台.html' },
+        { key: 'framewords-text-draft-v1', label: '文本标注草稿', href: '文本标注工作台.html' },
+      ];
+      function renderDrafts() {
+        const items = [];
+        const drafts = DRAFTS.flatMap(item => window.FramewordsIO.listDrafts(item.key).map(data => ({item, data})))
+          .sort((a, b) => (b.data.updatedAt || 0) - (a.data.updatedAt || 0));
+        for (const {item, data} of drafts) {
+          if (!data.fileName || data.demo) continue;
+          const patchCount = Object.keys(data.patches || {}).length;
+          const doneCount = Object.keys(data.completed || {}).length;
+          const addedCount = (data.addedRows || []).length;
+          const flagCount = window.FramewordsIO.flagCount(data.hash);
+          if (!patchCount && !doneCount && !addedCount && !flagCount) continue;
+          const updated = data.updatedAt ? ' · ' + new Date(data.updatedAt).toLocaleString('zh-CN') : '';
+          const href = item.href + '?resume=' + encodeURIComponent(data.hash);
+          items.push(`<div class="resume-item">
+            <span class="resume-tag">${esc(item.label)}</span>
+            <div class="resume-info">
+              <strong>${esc(data.fileName)}</strong>
+              <span>已完成 ${doneCount} 条 · 修改 ${patchCount} 格${addedCount ? ` · 新增 ${addedCount} 条` : ''}${flagCount ? ` · 存疑 ${flagCount} 条` : ''}${updated}</span>
+            </div>
+            <a class="button tiny accent-outline" href="${href}">进入并恢复 →</a>
+          </div>`);
+        }
+        $('#resume-strip').innerHTML = items.join('');
+      }
+      window.addEventListener('DOMContentLoaded', renderDrafts);
+      window.addEventListener('pageshow', event => { if (event.persisted) renderDrafts(); });
+
+      let importing = false;
+      async function handleFiles(files) {
+        const [file] = files;
+        if (!file || importing) return;
+        const IO = window.FramewordsIO;
+        const mediaKind = IO.mediaKind(file);
+        if (mediaKind ? files.some(item => IO.mediaKind(item) !== mediaKind) : files.length > 1) {
+          toast('请分开导入视频、图片和任务表。任务表每次选择一份。');
+          return;
+        }
+        if (!mediaKind && !/\.(xlsx|srt|vtt|jsonl|json|csv)$/i.test(file.name)) {
+          toast('请选择视频、图片或支持的任务表。');
+          return;
+        }
+        importing = true;
+        try {
+          const handoff = window.FramewordsHandoff;
+          const kind = mediaKind || await handoff.detectAnyFileKind(file);
+          const loaded = mediaKind ? IO.mediaToWorkbook(kind, files) : await IO.fileToWorkbookBytes(kind, file);
+          await handoff.savePendingWorkbook(loaded.bytes, loaded.fileName, loaded.media);
+          location.href = `${handoff.targetPage(kind)}?handoff=1`;
+        } catch (err) {
+          toast('导入失败：' + (err?.message || err) + (mediaKind ? '。也可打开对应工作台，直接选择素材。' : ''));
+          importing = false;
+        }
+      }
+
+      const dropCard = $('#quick-drop');
+      const fileInput = $('#quick-excel-input');
+      $('#quick-pick-btn').addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+      dropCard.addEventListener('click', e => { if (e.target !== fileInput) fileInput.click(); });
+      dropCard.addEventListener('keydown', (e) => { if (e.target === dropCard && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fileInput.click(); } });
+      fileInput.addEventListener('change', (e) => { handleFiles(Array.from(e.target.files)); e.target.value = ''; });
+
+      ['dragenter', 'dragover'].forEach((ev) => dropCard.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropCard.classList.add('drag-over');
+      }));
+      ['dragleave', 'drop'].forEach((ev) => dropCard.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropCard.classList.remove('drag-over');
+      }));
+      dropCard.addEventListener('drop', (e) => {
+        handleFiles(Array.from(e.dataTransfer?.files || []));
+      });
+
+      // 支持整页拖拽文件直接触发
+      document.addEventListener('dragover', (e) => e.preventDefault());
+      document.addEventListener('drop', (e) => {
+        if (e.target.closest('#quick-drop')) return;
+        e.preventDefault();
+        handleFiles(Array.from(e.dataTransfer?.files || []));
+      });
+
+      // 3. 实时在线标注会话发现（给质检员直观提示）
+      window.addEventListener('DOMContentLoaded', () => {
+        window.FramewordsLive?.discover((sessions) => {
+          const pill = $('#live-count-pill');
+          const text = $('#live-count-text');
+          if (!pill || !text) return;
+          if (sessions.length) {
+            pill.hidden = false;
+            text.textContent = `${sessions.length} 个标注会话实时在线`;
+          } else {
+            pill.hidden = true;
+          }
+        });
+      });
+
+      // 4. 快捷键弹窗
+      const dialog = $('#shortcut-dialog');
+      $('#open-shortcuts').addEventListener('click', () => dialog.showModal());
+      $('#close-shortcuts').addEventListener('click', () => dialog.close());
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '?' && !dialog.open && !e.target.closest('input, textarea, select')) {
+          e.preventDefault();
+          dialog.showModal();
+        }
+      });
+    })();
+  </script>
+  <script>
+    (() => {
+      const link = document.getElementById('portfolio-projects');
+      const parent = new URL('../', location.href);
+      const local = location.protocol === 'file:';
+      const root = local && parent.pathname.endsWith('/deploy/')
+        ? new URL('../../', location.href) : parent;
+      if (local) link.href = new URL('standalone_单文件原图版.html#projects', root).href;
+      const key = 'jianji-portfolio-source:' + parent.pathname;
+      try {
+        const requested = new URLSearchParams(location.search).get('site') || sessionStorage.getItem(key);
+        if (!requested) return;
+        const source = new URL(requested, parent);
+        const sourceFolder = new URL('.', source);
+        const trustedFolder = sourceFolder.href === parent.href || sourceFolder.href === root.href;
+        if (trustedFolder && source.hash === '#projects') {
+          link.href = source.href;
+          sessionStorage.setItem(key, source.href);
+        }
+      } catch { /* The standard project link remains available. */ }
+    })();
+  </script>
+</body>
+</html>
